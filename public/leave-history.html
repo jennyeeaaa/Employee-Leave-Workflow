@@ -1,0 +1,84 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leave History</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Employee Leave System</h1>
+        <h2>Leave History</h2>
+
+        <table border="1" cellpadding="10" cellspacing="0">
+            <thead>
+                <tr>
+                    <th>Leave Type</th>
+                    <th>Start Date</th>
+                    <th>End Date</th>
+                    <th>Total Days</th>
+                    <th>Reason</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody id="historyTable">
+                <tr>
+                    <td colspan="6">Loading leave history...</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <p id="message"></p>
+        <a href="dashboard.html">Back to Dashboard</a>
+    </div>
+
+    <script>
+        async function loadHistory() {
+            const table = document.getElementById('historyTable');
+
+            try {
+                const response = await fetch('/api/leaves/history');
+                const data = await response.json();
+
+                if (!response.ok) {
+                    table.innerHTML = '<tr><td colspan="6">Unable to load history.</td></tr>';
+                    return;
+                }
+
+                if (data.requests.length === 0) {
+                    table.innerHTML = '<tr><td colspan="6">No leave requests found.</td></tr>';
+                    return;
+                }
+
+                table.innerHTML = '';
+
+                data.requests.forEach(request => {
+                    const row = document.createElement('tr');
+
+                    [
+                        request.leave_type,
+                        request.start_date,
+                        request.end_date,
+                        request.total_days,
+                        request.reason,
+                        request.status
+                    ].forEach(value => {
+                        const cell = document.createElement('td');
+                        cell.textContent = value;
+                        row.appendChild(cell);
+                    });
+
+                    table.appendChild(row);
+                });
+
+            } catch (error) {
+                table.innerHTML = '<tr><td colspan="6">Something went wrong.</td></tr>';
+            }
+        }
+
+        loadHistory();
+    </script>
+</body>
+</html>

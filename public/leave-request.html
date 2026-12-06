@@ -1,0 +1,66 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>File Leave Request</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Employee Leave System</h1>
+        <h2>File Leave Request</h2>
+
+        <form id="leaveForm">
+            <label for="leave_type">Leave Type</label>
+            <select id="leave_type" required>
+                <option value="">Select leave type</option>
+                <option value="Vacation Leave">Vacation Leave</option>
+                <option value="Sick Leave">Sick Leave</option>
+                <option value="Emergency Leave">Emergency Leave</option>
+            </select>
+
+            <label for="start_date">Start Date</label>
+            <input type="date" id="start_date" required>
+
+            <label for="end_date">End Date</label>
+            <input type="date" id="end_date" required>
+
+            <label for="reason">Reason</label>
+            <textarea id="reason" rows="4" required></textarea>
+
+            <button type="submit">Submit Leave Request</button>
+        </form>
+
+        <p id="message"></p>
+        <a href="dashboard.html">Back to Dashboard</a>
+    </div>
+
+    <script>
+        document.getElementById('leaveForm').addEventListener('submit', async function(event) {
+            event.preventDefault();
+
+            const leaveData = {
+                leave_type: document.getElementById('leave_type').value,
+                start_date: document.getElementById('start_date').value,
+                end_date: document.getElementById('end_date').value,
+                reason: document.getElementById('reason').value
+            };
+
+            const response = await fetch('/api/leaves', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(leaveData)
+            });
+
+            const data = await response.json();
+            document.getElementById('message').textContent = data.message;
+
+            if (response.ok) {
+                document.getElementById('leaveForm').reset();
+            }
+        });
+    </script>
+</body>
+</html>

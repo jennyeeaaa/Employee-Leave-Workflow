@@ -1,0 +1,83 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Leave Balance</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Employee Leave System</h1>
+        <h2>My Leave Balance</h2>
+
+        <table border="1" cellpadding="10" cellspacing="0">
+            <thead>
+                <tr>
+                    <th>Leave Type</th>
+                    <th>Total Days</th>
+                    <th>Used Days</th>
+                    <th>Remaining Days</th>
+                </tr>
+            </thead>
+            <tbody id="balanceTable">
+                <tr>
+                    <td colspan="4">Loading leave balance...</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <p id="message"></p>
+        <a href="dashboard.html">Back to Dashboard</a>
+    </div>
+
+    <script>
+        async function loadBalances() {
+            const table = document.getElementById('balanceTable');
+
+            try {
+                const response = await fetch('/api/leaves/balance');
+                const data = await response.json();
+
+                if (!response.ok) {
+                    table.innerHTML =
+                        '<tr><td colspan="4">Unable to load leave balance.</td></tr>';
+                    return;
+                }
+
+                if (data.balances.length === 0) {
+                    table.innerHTML =
+                        '<tr><td colspan="4">No leave balances available.</td></tr>';
+                    return;
+                }
+
+                table.innerHTML = '';
+
+                data.balances.forEach(balance => {
+                    const row = document.createElement('tr');
+
+                    [
+                        balance.leave_type,
+                        balance.total_days,
+                        balance.used_days,
+                        balance.remaining_days
+                    ].forEach(value => {
+                        const cell = document.createElement('td');
+                        cell.textContent = value;
+                        row.appendChild(cell);
+                    });
+
+                    table.appendChild(row);
+                });
+
+            } catch (error) {
+                table.innerHTML =
+                    '<tr><td colspan="4">Something went wrong.</td></tr>';
+            }
+        }
+
+        loadBalances();
+    </script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Leave System - Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="container">
+        <h1>Employee Leave System</h1>
+        <h2>Dashboard</h2>
+
+        <p id="welcome">Welcome!</p>
+        <p id="userRole"></p>
+
+        <div class="dashboard-menu">
+            <a href="leave-request.html">File Leave Request</a>
+            <a href="leave-history.html">Leave History</a>
+            <a href="leave-balance.html">My Leave Balance</a>
+
+            <a href="department-approval.html"
+               id="departmentApprovalLink"
+               style="display:none;">
+                Department Approval
+            </a>
+
+            <a href="hr-approval.html"
+               id="hrApprovalLink"
+               style="display:none;">
+                HR Final Approval
+            </a>
+        </div>
+
+        <button id="logoutBtn">Logout</button>
+    </div>
+
+    <script>
+        async function loadDashboard() {
+            try {
+                const response = await fetch('/api/auth/me');
+
+                if (!response.ok) {
+                    window.location.href = 'login.html';
+                    return;
+                }
+
+                const data = await response.json();
+
+                document.getElementById('welcome').textContent =
+                    'Welcome, ' + data.user.full_name + '!';
+
+                document.getElementById('userRole').textContent =
+                    'Role: ' + data.user.role.replace('_', ' ');
+
+                if (data.user.role === 'department_head') {
+                    document.getElementById('departmentApprovalLink').style.display = 'inline-block';
+                }
+
+                if (data.user.role === 'hr') {
+                    document.getElementById('hrApprovalLink').style.display = 'inline-block';
+                }
+
+            } catch (error) {
+                document.getElementById('welcome').textContent =
+                    'Unable to load account information.';
+            }
+        }
+
+        document.getElementById('logoutBtn').addEventListener('click', async () => {
+            await fetch('/api/auth/logout', { method: 'POST' });
+            window.location.href = 'login.html';
+        });
+
+        loadDashboard();
+    </script>
+
+</body>
+</html>

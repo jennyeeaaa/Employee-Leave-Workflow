@@ -1,0 +1,109 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Leave System - Register</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="container">
+        <h1>Create Account</h1>
+        <p>Employee Leave Request and Approval Workflow</p>
+
+        <form id="registerForm">
+
+            <input
+                type="text"
+                id="full_name"
+                placeholder="Full Name"
+                required
+            >
+
+            <input
+                type="email"
+                id="email"
+                placeholder="Email Address"
+                required
+            >
+
+            <input
+                type="password"
+                id="password"
+                placeholder="Password (minimum 8 characters)"
+                minlength="8"
+                required
+            >
+
+            <select id="role" required>
+                <option value="">Select User Role</option>
+                <option value="employee">Employee</option>
+                <option value="department_head">Department Head</option>
+                <option value="hr">HR Staff</option>
+            </select>
+
+            <input
+                type="text"
+                id="department"
+                placeholder="Department"
+                required
+            >
+
+            <button type="submit">Register</button>
+
+        </form>
+
+        <p id="message"></p>
+
+        <p>Already have an account?
+            <a href="login.html">Login here</a>
+        </p>
+    </div>
+
+    <script>
+        document.getElementById('registerForm')
+            .addEventListener('submit', async (e) => {
+
+                e.preventDefault();
+
+                const userData = {
+                    full_name: document.getElementById('full_name').value.trim(),
+                    email: document.getElementById('email').value.trim(),
+                    password: document.getElementById('password').value,
+                    role: document.getElementById('role').value,
+                    department: document.getElementById('department').value.trim()
+                };
+
+                const message = document.getElementById('message');
+
+                try {
+                    const response = await fetch('/api/auth/register', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(userData)
+                    });
+
+                    const data = await response.json();
+
+                    message.textContent = data.message;
+
+                    if (response.ok) {
+                        document.getElementById('registerForm').reset();
+
+                        setTimeout(() => {
+                            window.location.href = 'login.html';
+                        }, 1500);
+                    }
+
+                } catch (error) {
+                    message.textContent = 'Unable to connect to the server.';
+                }
+            });
+    </script>
+
+</body>
+</html>
