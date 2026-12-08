@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leave Calendar | LeaveFlow</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="tailwind.css">
+</head>
+<body class="dashboard-page">
+<main class="new-feature-page">
+    <header class="new-feature-header">
+        <div>
+            <p class="new-feature-eyebrow">LEAVE MANAGEMENT</p>
+            <h1>Leave Calendar</h1>
+            <p>View approved employee leaves by date.</p>
+        </div>
+        <a href="dashboard.html" class="feature-back-link">← Dashboard</a>
+    </header>
+
+    <section class="feature-panel">
+        <div class="calendar-toolbar">
+            <button type="button" id="previousMonth" class="calendar-nav-button">←</button>
+            <h2 id="monthTitle">Loading month...</h2>
+            <button type="button" id="nextMonth" class="calendar-nav-button">→</button>
+        </div>
+        <div class="calendar-weekdays">
+            <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div>
+            <div>Thu</div><div>Fri</div><div>Sat</div>
+        </div>
+        <div id="calendarGrid" class="calendar-grid">
+            <p class="feature-loading">Loading approved leaves...</p>
+        </div>
+        <p id="calendarMessage" class="feature-message"></p>
+    </section>
+</main>
+<script>
+    let displayedMonth = new Date();
+    let leaveEvents = [];
+
+    function dateKey(date) {
+        return date.getFullYear() + '-' +
+            String(date.getMonth() + 1).padStart(2, '0') + '-' +
+            String(date.getDate()).padStart(2, '0');
+    }
+
+    function renderCalendar() {
+        const year = displayedMonth.getFullYear();
+        const month = displayedMonth.getMonth();
+        document.getElementById('monthTitle').textContent =
+            displayedMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+
+        const firstDay = new Date(year, month, 1).getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const grid = document.getElementById('calendarGrid');
+        grid.innerHTML = '';
+
+        for (let blank = 0; blank < firstDay; blank++) {
+            const empty = document.createElement('div');
+            empty.className = 'calendar-day calendar-day-empty';
+            grid.appendChild(empty);
+        }
+
+        for (let day = 1; day <= daysInMonth; day++) {
+            const cell = document.createElement('div');
+            cell.className = 'calendar-day';
+            const date = new Date(year, month, day);
+            const key = dateKey(date);
+
+            const number = document.createElement('strong');
+            number.className = 'calendar-day-number';
+            number.textContent = day;
+            cell.appendChild(number);
+
+            leaveEvents.filter(event => event.start_date <= key && event.end_date >= key)
+                .forEach(event => {
+                    const item = document.createElement('div');
+                    item.className = 'calendar-event';
+                    item.textContent = event.full_name + ' · ' + event.leave_type;
+                    item.title = event.full_name + ' (' + event.leave_type + ')';
+                    cell.appendChild(item);
+                });
+
+            grid.appendChild(cell);
+        }
+    }
+
+    async function loadCalendar() {
+        const year = displayedMonth.getFullYear();
+        const month = displayedMonth.getMonth();
+        const start = dateKey(new Date(year, month, 1));
+        const end = dateKey(new Date(year, month + 1, 0));
+        const grid = document.getElementById('calendarGrid');
+
+        try {
+            const response = await fetch('/api/leaves/calendar?start=' + start + '&end=' + end);
+            const data = await response.json();
+            if (!response.ok) {
+                document.getElementById('calendarMessage').textContent =
+                    data.message || 'Unable to load the calendar.';
+                return;
+            }
+            leaveEvents = data.events || [];
+            renderCalendar();
+            document.getElementById('calendarMessage').textContent =
+                leaveEvents.length ? 'Showing approved leave schedules.' : 'No approved leaves for this month.';
+        } catch (error) {
+            grid.innerHTML = '<p class="feature-loading">Unable to load calendar.</p>';
+        }
+    }
+
+    document.getElementById('previousMonth').addEventListener('click', () => {
+        displayedMonth = new Date(displayedMonth.getFullYear(), displayedMonth.getMonth() - 1, 1);
+        loadCalendar();
+    });
+    document.getElementById('nextMonth').addEventListener('click', () => {
+        displayedMonth = new Date(displayedMonth.getFullYear(), displayedMonth.getMonth() + 1, 1);
+        loadCalendar();
+    });
+    loadCalendar();
+</script>
+</body>
+</html>

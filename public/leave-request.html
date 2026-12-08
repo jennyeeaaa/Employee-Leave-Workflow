@@ -1,0 +1,206 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>File Leave Request - Employee Leave System</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="tailwind.css">
+</head>
+<body class="dashboard-page">
+
+    <div class="leave-page-container">
+
+        <header class="leave-page-header">
+            <div>
+                <p class="page-label" id="pageLabel">EMPLOYEE PORTAL</p>
+                <h1>File Leave Request</h1>
+                <p>Complete the form below to submit your leave application.</p>
+            </div>
+
+            <a href="dashboard.html" class="back-dashboard-link">
+                ← Back to Dashboard
+            </a>
+        </header>
+
+        <main class="leave-form-card">
+
+            <div class="leave-form-heading">
+                <div class="leave-heading-icon">📋</div>
+                <div>
+                    <h2>Leave Application Form</h2>
+                    <p>Please provide the necessary details.</p>
+                </div>
+            </div>
+
+            <form id="leaveForm">
+
+                <div class="leave-form-grid">
+
+                    <div class="leave-field full-width">
+                        <label for="leave_type">Leave Type</label>
+                        <select id="leave_type" required>
+                            <option value="">Select leave type</option>
+                            <option value="Vacation Leave">Vacation Leave</option>
+                            <option value="Sick Leave">Sick Leave</option>
+                            <option value="Emergency Leave">Emergency Leave</option>
+                        </select>
+                    </div>
+
+                    <div class="leave-field">
+                        <label for="start_date">Start Date</label>
+                        <input type="date" id="start_date" required>
+                    </div>
+
+                    <div class="leave-field">
+                        <label for="end_date">End Date</label>
+                        <input type="date" id="end_date" required>
+                    </div>
+
+                    <div class="leave-field full-width">
+                        <label for="reason">Reason for Leave</label>
+                        <textarea
+                            id="reason"
+                            rows="5"
+                            placeholder="Please explain the reason for your leave request..."
+                            required
+                        ></textarea>
+                    </div>
+
+                </div>
+
+                <div class="leave-form-note">
+                    <strong>Reminder:</strong>
+                    <span id="leaveReminder">Loading approval process...</span>
+                </div>
+
+                <p id="message" class="leave-message"></p>
+
+                <div class="leave-form-actions">
+                    <a href="dashboard.html" class="cancel-leave-button">Cancel</a>
+                    <button type="submit" id="submitLeaveButton">
+                        Submit Leave Request
+                    </button>
+                </div>
+
+            </form>
+
+        </main>
+
+    </div>
+
+    <script>
+        const leaveForm = document.getElementById('leaveForm');
+        const startDate = document.getElementById('start_date');
+        const endDate = document.getElementById('end_date');
+        const message = document.getElementById('message');
+        const submitButton = document.getElementById('submitLeaveButton');
+        const reminder = document.getElementById('leaveReminder');
+        const pageLabel = document.getElementById('pageLabel');
+
+        // Load the logged-in user's role
+        async function loadLeaveReminder() {
+            try {
+                const response = await fetch('/api/auth/current-user');
+                const data = await response.json();
+
+                if (!response.ok || !data.user) {
+                    reminder.textContent = 'Please log in to continue.';
+                    return;
+                }
+
+                const role = data.user.role;
+
+                if (role === 'employee') {
+                    pageLabel.textContent = 'EMPLOYEE PORTAL';
+                    reminder.textContent =
+                        'Your leave request will be submitted for Department Head review followed by HR approval.';
+
+                } else if (role === 'department_head') {
+                    pageLabel.textContent = 'DEPARTMENT HEAD PORTAL';
+                    reminder.textContent =
+                        'Your leave request will be submitted directly to HR for approval.';
+
+                } else if (role === 'hr') {
+                    pageLabel.textContent = 'HR PORTAL';
+                    reminder.textContent =
+                        'Your leave request will be submitted to the Department Head for review and approval.';
+
+                } else {
+                    reminder.textContent = 'Unable to determine approval process.';
+                }
+
+            } catch (error) {
+                reminder.textContent = 'Unable to load approval process.';
+                console.error('Error loading user role:', error);
+            }
+        }
+
+        loadLeaveReminder();
+
+        // Set minimum end date
+        startDate.addEventListener('change', () => {
+            endDate.min = startDate.value;
+
+            if (endDate.value && endDate.value < startDate.value) {
+                endDate.value = '';
+            }
+        });
+
+        // Submit leave request
+        leaveForm.addEventListener('submit', async function(event) {
+            event.preventDefault();
+
+            const leaveData = {
+                leave_type: document.getElementById('leave_type').value,
+                start_date: startDate.value,
+                end_date: endDate.value,
+                reason: document.getElementById('reason').value.trim()
+            };
+
+            if (leaveData.end_date < leaveData.start_date) {
+                message.textContent = 'End date cannot be earlier than start date.';
+                message.style.color = '#dc2626';
+                return;
+            }
+
+            submitButton.disabled = true;
+            submitButton.textContent = 'Submitting...';
+            message.textContent = '';
+
+            try {
+                const response = await fetch('/api/leaves', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(leaveData)
+                });
+
+                const data = await response.json();
+
+                message.textContent = data.message ||
+                    (response.ok
+                        ? 'Leave request submitted successfully!'
+                        : 'Unable to submit leave request.');
+
+                message.style.color = response.ok ? '#16a34a' : '#dc2626';
+
+                if (response.ok) {
+                    leaveForm.reset();
+                    endDate.min = '';
+                }
+
+            } catch (error) {
+                message.textContent = 'Unable to connect to the server.';
+                message.style.color = '#dc2626';
+            } finally {
+                submitButton.disabled = false;
+                submitButton.textContent = 'Submit Leave Request';
+            }
+        });
+    </script>
+
+</body>
+</html>

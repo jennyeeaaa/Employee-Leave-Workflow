@@ -1,0 +1,122 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Leave System - Login</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="tailwind.css">
+</head>
+<body class="auth-page">
+
+    <div class="auth-container">
+        <div class="auth-brand">
+            <div class="auth-logo">EL</div>
+            <h1>Employee Leave System</h1>
+            <p>Manage your leave requests with ease.</p>
+        </div>
+
+        <div class="auth-card">
+            <h2>Welcome Back!</h2>
+            <p class="auth-subtitle">Login to your account to continue.</p>
+
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <input
+                        type="email"
+                        id="email"
+                        placeholder="Enter your email"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input
+                        type="password"
+                        id="password"
+                        placeholder="Enter your password"
+                        required
+                    >
+                </div>
+
+                <button type="submit" id="loginButton">
+                    Login
+                </button>
+            </form>
+
+            <p id="message" class="auth-message"></p>
+
+            <p class="auth-footer">
+                Don't have an account?
+                <a href="register.html">Register here</a>
+            </p>
+
+           
+        </div>
+
+        <p class="auth-copyright">
+            Employee Leave Management System
+        </p>
+    </div>
+
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const button = document.getElementById('loginButton');
+            const message = document.getElementById('message');
+
+            button.disabled = true;
+            button.textContent = 'Logging in...';
+            message.textContent = '';
+            message.style.color = '';
+
+            try {
+                const response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ email, password })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    message.style.color = 'green';
+                    message.textContent = data.message || 'Login successful!';
+
+                    if (data.accountType === 'admin' || data.admin) {
+                        window.location.href = '/admin-dashboard.html';
+                    } else {
+                        const role = data.user && data.user.role;
+                        // Department Head, HR Staff, and Employee share the role-aware user dashboard.
+                        window.location.href = role === 'employee' || role === 'department_head' || role === 'hr'
+                            ? '/dashboard.html'
+                            : '/login.html';
+                    }
+
+                } else {
+                    message.style.color = 'red';
+                    message.textContent =
+                        data.message || 'Invalid email or password.';
+                }
+
+            } catch (error) {
+                message.style.color = 'red';
+                message.textContent = 'Unable to connect to the server.';
+
+            } finally {
+                button.disabled = false;
+                button.textContent = 'Login';
+            }
+        });
+    </script>
+
+</body>
+</html>

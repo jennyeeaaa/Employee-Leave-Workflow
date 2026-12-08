@@ -1,0 +1,391 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Company Leave Reports</title>
+
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="tailwind.css">
+</head>
+
+<body class="min-h-screen bg-slate-100 text-slate-800">
+
+<main class="w-full min-h-screen px-4 py-8 md:px-8 lg:px-10">
+
+    <!-- PAGE HEADER -->
+    <header class="mb-8 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div>
+            <h1 class="text-3xl font-bold text-purple-900">
+                Company Leave Reports
+            </h1>
+            <p class="mt-2 text-sm text-slate-500">
+                Filter leave requests, approval history, and employee leave balances.
+            </p>
+        </div>
+
+        <a href="/admin-dashboard.html"
+           class="inline-flex items-center justify-center rounded-lg bg-purple-700 px-5 py-3 text-sm font-semibold text-white hover:bg-purple-800">
+            ← Back to Dashboard
+        </a>
+    </header>
+
+    <!-- FILTER CARD -->
+    <section class="mb-7 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+
+        <div class="mb-6">
+            <h2 class="text-xl font-bold text-purple-900">
+                Report Filters
+            </h2>
+            <p class="mt-1 text-sm text-slate-500">
+                Select the information you want to display.
+            </p>
+        </div>
+
+        <div id="filters" class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-5">
+
+            <label class="flex flex-col gap-2 text-sm font-semibold text-slate-600">
+                From
+                <input type="date" id="start"
+                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-3 text-sm outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-100">
+            </label>
+
+            <label class="flex flex-col gap-2 text-sm font-semibold text-slate-600">
+                To
+                <input type="date" id="end"
+                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-3 text-sm outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-100">
+            </label>
+
+            <label class="flex flex-col gap-2 text-sm font-semibold text-slate-600">
+                Department
+                <select id="department"
+                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-3 text-sm outline-none focus:border-purple-500">
+                    <option value="">All departments</option>
+                </select>
+            </label>
+
+            <label class="flex flex-col gap-2 text-sm font-semibold text-slate-600">
+                Employee
+                <input type="text" id="employee" placeholder="Name or email"
+                    class="w-full rounded-lg border border-slate-300 px-3 py-3 text-sm outline-none focus:border-purple-500">
+            </label>
+
+            <label class="flex flex-col gap-2 text-sm font-semibold text-slate-600">
+                Status
+                <select id="status"
+                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-3 text-sm outline-none focus:border-purple-500">
+                    <option value="">All statuses</option>
+                    <option>Pending Department Head</option>
+                    <option>Pending HR</option>
+                    <option>Approved</option>
+                    <option>Rejected</option>
+                </select>
+            </label>
+
+        </div>
+
+        <!-- ACTION BUTTONS -->
+        <div class="mt-6 flex flex-wrap gap-3">
+
+            <button id="apply"
+                class="rounded-lg bg-purple-700 px-5 py-3 text-sm font-semibold text-white hover:bg-purple-800">
+                Apply Filters
+            </button>
+
+            <button id="xlsx"
+                class="rounded-lg bg-emerald-600 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-700">
+                Export Excel (.xlsx)
+            </button>
+
+            <button id="csv"
+                class="rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700">
+                Export CSV
+            </button>
+
+            <button id="pdf"
+                class="rounded-lg bg-slate-700 px-5 py-3 text-sm font-semibold text-white hover:bg-slate-800">
+                Print / Save as PDF
+            </button>
+
+        </div>
+
+        <p id="message" class="mt-4 text-sm font-medium text-red-600"></p>
+
+    </section>
+
+    <!-- LEAVE REQUESTS TABLE -->
+    <section class="mb-7 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+
+        <div class="mb-5">
+            <h2 class="text-xl font-bold text-purple-900">
+                Leave Requests and Approval History
+            </h2>
+            <p class="mt-1 text-sm text-slate-500">
+                Overview of employee leave applications and their approval status.
+            </p>
+        </div>
+
+        <div class="w-full overflow-x-auto">
+            <table class="w-full min-w-[850px] border-collapse text-left text-sm">
+
+                <thead class="bg-purple-50 text-purple-900">
+                    <tr>
+                        <th class="whitespace-nowrap px-4 py-4 font-semibold">Employee</th>
+                        <th class="whitespace-nowrap px-4 py-4 font-semibold">Department</th>
+                        <th class="whitespace-nowrap px-4 py-4 font-semibold">Leave</th>
+                        <th class="whitespace-nowrap px-4 py-4 font-semibold">Dates</th>
+                        <th class="whitespace-nowrap px-4 py-4 font-semibold">Days</th>
+                        <th class="whitespace-nowrap px-4 py-4 font-semibold">Status</th>
+                        <th class="whitespace-nowrap px-4 py-4 font-semibold">Approval History</th>
+                    </tr>
+                </thead>
+
+                <tbody id="requests" class="divide-y divide-slate-100">
+                </tbody>
+
+            </table>
+        </div>
+
+    </section>
+
+    <!-- EMPLOYEE LEAVE BALANCES -->
+    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+
+        <div class="mb-5">
+            <h2 class="text-xl font-bold text-purple-900">
+                Employee Leave Balances
+            </h2>
+            <p class="mt-1 text-sm text-slate-500">
+                Overview of total, used, and remaining leave credits.
+            </p>
+        </div>
+
+        <div class="w-full overflow-x-auto">
+            <table class="w-full min-w-[700px] border-collapse text-left text-sm">
+
+                <thead class="bg-purple-50 text-purple-900">
+                    <tr>
+                        <th class="whitespace-nowrap px-4 py-4 font-semibold">Employee</th>
+                        <th class="whitespace-nowrap px-4 py-4 font-semibold">Department</th>
+                        <th class="whitespace-nowrap px-4 py-4 font-semibold">Leave Type</th>
+                        <th class="whitespace-nowrap px-4 py-4 font-semibold">Total</th>
+                        <th class="whitespace-nowrap px-4 py-4 font-semibold">Used</th>
+                        <th class="whitespace-nowrap px-4 py-4 font-semibold">Remaining</th>
+                    </tr>
+                </thead>
+
+                <tbody id="balances" class="divide-y divide-slate-100">
+                </tbody>
+
+            </table>
+        </div>
+
+    </section>
+
+    <footer class="mt-8 border-t border-slate-200 py-5 text-center text-sm text-slate-500">
+        Employee Leave Workflow Management System
+    </footer>
+
+</main>
+
+<script>
+let data = {
+    rows: [],
+    balances: [],
+    departments: []
+};
+
+const $ = id => document.getElementById(id);
+
+function esc(v) {
+    return String(v ?? '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    }[c]));
+}
+
+async function load() {
+    try {
+        const q = new URLSearchParams();
+
+        ['start','end','department','employee','status'].forEach(k => {
+            if ($(k).value) {
+                q.set(
+                    k === 'start' ? 'start_date' :
+                    k === 'end' ? 'end_date' : k,
+                    $(k).value
+                );
+            }
+        });
+
+        const r = await fetch('/api/leaves/company-report?' + q);
+        const j = await r.json();
+
+        if (!r.ok) {
+            $('message').textContent = j.message || 'Unable to load report.';
+            return;
+        }
+
+        $('message').textContent = '';
+        data = j;
+
+        const d = $('department');
+        const v = d.value;
+
+        d.innerHTML =
+            '<option value="">All departments</option>' +
+            j.departments.map(x =>
+                '<option value="' + esc(x.name) + '">' +
+                esc(x.name) + '</option>'
+            ).join('');
+
+        d.value = v;
+
+        $('requests').innerHTML = j.rows.map(x => `
+            <tr class="hover:bg-purple-50">
+                <td class="px-4 py-4">${esc(x.employee)}</td>
+                <td class="px-4 py-4">${esc(x.department)}</td>
+                <td class="px-4 py-4">${esc(x.leave_type)}</td>
+                <td class="whitespace-nowrap px-4 py-4">
+                    ${esc(x.start_date)} – ${esc(x.end_date)}
+                </td>
+                <td class="px-4 py-4">${esc(x.total_days)}</td>
+                <td class="px-4 py-4">${esc(x.status)}</td>
+                <td class="px-4 py-4">${esc(x.approval_history || 'No review yet')}</td>
+            </tr>
+        `).join('');
+
+        $('balances').innerHTML = j.balances.map(x => `
+            <tr class="hover:bg-purple-50">
+                <td class="px-4 py-4">${esc(x.employee)}</td>
+                <td class="px-4 py-4">${esc(x.department)}</td>
+                <td class="px-4 py-4">${esc(x.leave_type)}</td>
+                <td class="px-4 py-4">${esc(x.total_days)}</td>
+                <td class="px-4 py-4">${esc(x.used_days)}</td>
+                <td class="px-4 py-4 font-semibold text-purple-700">
+                    ${esc(x.remaining_days)}
+                </td>
+            </tr>
+        `).join('');
+
+    } catch (error) {
+        $('message').textContent = 'Unable to connect to the server.';
+        console.error(error);
+    }
+}
+
+$('apply').onclick = load;
+
+$('xlsx').onclick = async () => {
+    const q = new URLSearchParams();
+
+    ['start','end','department','employee','status'].forEach(k => {
+        if ($(k).value) {
+            q.set(
+                k === 'start' ? 'start_date' :
+                k === 'end' ? 'end_date' : k,
+                $(k).value
+            );
+        }
+    });
+
+    const r = await fetch('/api/leaves/company-report.xlsx?' + q);
+
+    if (!r.ok) {
+        const j = await r.json();
+        $('message').textContent = j.message || 'Export failed.';
+        return;
+    }
+
+    const blob = await r.blob();
+    const a = document.createElement('a');
+
+    a.href = URL.createObjectURL(blob);
+    a.download = 'company-leave-report.xlsx';
+    a.click();
+
+    URL.revokeObjectURL(a.href);
+};
+
+$('csv').onclick = () => {
+    const lines = [
+        ['Employee','Email','Department','Leave Type','Start Date','End Date','Days','Reason','Status','Approval History'],
+        ...data.rows.map(x => [
+            x.employee,
+            x.email,
+            x.department,
+            x.leave_type,
+            x.start_date,
+            x.end_date,
+            x.total_days,
+            x.reason,
+            x.status,
+            x.approval_history
+        ])
+    ];
+
+    const csv = lines.map(row =>
+        row.map(v =>
+            '"' + String(v ?? '').replace(/"/g,'""') + '"'
+        ).join(',')
+    ).join('\r\n');
+
+    const a = document.createElement('a');
+
+    a.href = URL.createObjectURL(
+        new Blob(['\ufeff' + csv], {
+            type: 'text/csv;charset=utf-8'
+        })
+    );
+
+    a.download = 'leave-report.csv';
+    a.click();
+
+    URL.revokeObjectURL(a.href);
+};
+
+$('pdf').onclick = () => window.print();
+
+load();
+</script>
+
+<style>
+@media print {
+    body {
+        background: white !important;
+    }
+
+    #filters,
+    .report-actions,
+    header a,
+    footer {
+        display: none !important;
+    }
+
+    main {
+        padding: 0 !important;
+    }
+
+    section {
+        box-shadow: none !important;
+        border: none !important;
+        page-break-inside: avoid;
+    }
+
+    table {
+        font-size: 10px !important;
+    }
+
+    th, td {
+        border: 1px solid #999 !important;
+        padding: 5px !important;
+    }
+}
+</style>
+
+</body>
+</html>

@@ -1,0 +1,251 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Leave System - Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="tailwind.css">
+</head>
+<body class="dashboard-page">
+
+    <div class="dashboard-layout">
+
+        <aside class="dashboard-sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-icon">EL</div>
+                <div>
+                    <h2>LeaveFlow</h2>
+                    <p>Management System</p>
+                </div>
+            </div>
+
+            <p class="sidebar-label">MAIN MENU</p>
+
+            <nav class="sidebar-nav">
+                <a href="dashboard.html" class="active">▦ Dashboard</a>
+                <a href="leave-request.html">＋ File Leave Request</a>
+                <a href="leave-history.html">▤ Leave History</a>
+                <a href="leave-balance.html">◷ My Leave Balance</a>
+                <a href="leave-calendar.html">▦ Leave Calendar</a>
+                <a href="leave-report.html">▤ Balance & Usage Report</a>
+                <a href="notifications.html">♧ Notifications <span id="sidebarUnread" class="notification-count" hidden>0</span></a>
+
+                <a href="department-approval.html"
+                   id="departmentApprovalLink"
+                   style="display:none;">
+                    ✓ Department Approval
+                </a>
+
+                <a href="hr-approval.html"
+                   id="hrApprovalLink"
+                   style="display:none;">
+                    ✓ HR Final Approval
+                </a>
+                <a href="hr-leave-settings.html" id="hrLeaveSettingsLink" style="display:none;">
+                    ⚙ HR Leave Credits Settings
+                </a>
+                <a href="company-leave-reports.html" id="companyReportsLink" style="display:none;">
+                    ▤ Company Leave Reports
+                </a>
+                <a href="change-password.html">⚿ Change Password</a>
+            </nav>
+
+            <div class="sidebar-bottom">
+                <p>Employee Leave Workflow</p>
+                <small>Version 1.0</small>
+            </div>
+        </aside>
+
+        <main class="dashboard-main">
+
+            <header class="dashboard-header">
+                <div>
+                    <h1>Dashboard</h1>
+                    <p>Welcome to your leave management portal.</p>
+                </div>
+
+                <div class="dashboard-header-actions">
+                    <a href="notifications.html" class="notification-bell" aria-label="Open notifications">
+                        ♧ <span id="headerUnread" class="notification-count" hidden>0</span>
+                    </a>
+                    <button id="logoutBtn" class="logout-button">Logout</button>
+                </div>
+            </header>
+
+            <section class="welcome-banner">
+                <div>
+                    <p class="welcome-label">WELCOME BACK!</p>
+                    <h2 id="welcome">Welcome!</h2>
+                    <p>Manage your leave requests and track your applications.</p>
+                </div>
+                <div class="welcome-icon">📅</div>
+            </section>
+
+            <section class="dashboard-section">
+                <div class="section-heading">
+                    <div>
+                        <h2>Quick Access</h2>
+                        <p>Select a service to continue.</p>
+                    </div>
+                    <span id="userRole" class="role-badge">User</span>
+                </div>
+
+                <div class="dashboard-menu">
+
+                    <a href="leave-request.html" class="dashboard-card">
+                        <div class="card-icon blue">＋</div>
+                        <h3>File Leave Request</h3>
+                        <p>Submit a new leave application.</p>
+                        <span>Open service →</span>
+                    </a>
+
+                    <a href="leave-history.html" class="dashboard-card">
+                        <div class="card-icon purple">▤</div>
+                        <h3>Leave History</h3>
+                        <p>View your previous leave applications.</p>
+                        <span>Open service →</span>
+                    </a>
+
+                    <a href="leave-balance.html" class="dashboard-card">
+                        <div class="card-icon green">◷</div>
+                        <h3>My Leave Balance</h3>
+                        <p>Check your available leave credits.</p>
+                        <span>Open service →</span>
+                    </a>
+
+                    <a href="leave-calendar.html" class="dashboard-card">
+                        <div class="card-icon blue">▦</div>
+                        <h3>Leave Calendar</h3>
+                        <p>View approved leaves on the calendar.</p>
+                        <span>Open service →</span>
+                    </a>
+
+                    <a href="leave-report.html" class="dashboard-card">
+                        <div class="card-icon purple">▤</div>
+                        <h3>Balance & Usage Report</h3>
+                        <p>Review your leave credits and usage.</p>
+                        <span>Open service →</span>
+                    </a>
+
+                    <a href="company-leave-reports.html" id="companyReportsCard" class="dashboard-card" style="display:none;">
+                        <div class="card-icon purple">▤</div>
+                        <h3>Company Leave Reports</h3>
+                        <p>Review department leave records and approval history.</p>
+                        <span>Open service →</span>
+                    </a>
+
+                    <a href="notifications.html" class="dashboard-card">
+                        <div class="card-icon orange">♧</div>
+                        <h3>In-App Notifications</h3>
+                        <p>See approval updates and pending reviews.</p>
+                        <span>Open service →</span>
+                    </a>
+
+                    <a href="department-approval.html"
+                       id="departmentApprovalCard"
+                       class="dashboard-card"
+                       style="display:none;">
+                        <div class="card-icon orange">✓</div>
+                        <h3>Department Approval</h3>
+                        <p>Review employee leave applications.</p>
+                        <span>Open service →</span>
+                    </a>
+
+                    <a href="hr-approval.html"
+                       id="hrApprovalCard"
+                       class="dashboard-card"
+                       style="display:none;">
+                        <div class="card-icon green">✓</div>
+                        <h3>HR Final Approval</h3>
+                        <p>Review and finalize leave requests.</p>
+                        <span>Open service →</span>
+                    </a>
+
+                    <a href="hr-leave-settings.html" id="hrLeaveSettingsCard" class="dashboard-card" style="display:none;">
+                        <div class="card-icon blue">⚙</div>
+                        <h3>HR Leave Credits Settings</h3>
+                        <p>Set annual Vacation, Sick, and Emergency Leave credits.</p>
+                        <span>Open settings →</span>
+                    </a>
+
+                </div>
+            </section>
+
+            <footer class="dashboard-footer">
+                Employee Leave Request and Approval Workflow
+            </footer>
+
+        </main>
+    </div>
+
+    <script>
+        async function loadDashboard() {
+            try {
+                const response = await fetch('/api/auth/me');
+
+                if (!response.ok) {
+                    window.location.href = 'login.html';
+                    return;
+                }
+
+                const data = await response.json();
+
+                document.getElementById('welcome').textContent =
+                    'Hello, ' + data.user.full_name + '!';
+
+                const role = data.user.role.replace('_', ' ');
+
+                document.getElementById('userRole').textContent =
+                    role.charAt(0).toUpperCase() + role.slice(1);
+
+                if (data.user.role === 'department_head') {
+                    document.getElementById('departmentApprovalLink').style.display = 'block';
+                    document.getElementById('departmentApprovalCard').style.display = 'block';
+                }
+
+                if (data.user.role === 'hr' || data.user.role === 'department_head') {
+                    document.getElementById('companyReportsLink').style.display = 'block';
+                    document.getElementById('companyReportsCard').style.display = 'block';
+                }
+
+                if (data.user.role === 'hr') {
+                    document.getElementById('hrApprovalLink').style.display = 'block';
+                    document.getElementById('hrApprovalCard').style.display = 'block';
+                    document.getElementById('hrLeaveSettingsLink').style.display = 'block';
+                    document.getElementById('hrLeaveSettingsCard').style.display = 'block';
+                }
+
+                loadUnreadNotifications();
+            } catch (error) {
+                document.getElementById('welcome').textContent =
+                    'Unable to load account information.';
+            }
+        }
+
+        async function loadUnreadNotifications() {
+            try {
+                const response = await fetch('/api/leaves/notifications');
+                if (!response.ok) return;
+                const data = await response.json();
+                ['headerUnread', 'sidebarUnread'].forEach(id => {
+                    const badge = document.getElementById(id);
+                    badge.textContent = data.unread_count;
+                    badge.hidden = data.unread_count === 0;
+                });
+            } catch (error) {
+                console.error('Unable to load notification count:', error);
+            }
+        }
+
+        document.getElementById('logoutBtn').addEventListener('click', async () => {
+            await fetch('/api/auth/logout', { method: 'POST' });
+            window.location.href = 'login.html';
+        });
+
+        loadDashboard();
+    </script>
+
+</body>
+</html>

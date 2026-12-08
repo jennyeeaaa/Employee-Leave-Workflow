@@ -1,0 +1,146 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Leave System - Register</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="tailwind.css">
+</head>
+<body class="auth-page">
+
+    <div class="auth-container register-container">
+
+        <div class="auth-brand">
+            <div class="auth-logo">EL</div>
+            <h1>Employee Leave System</h1>
+            <p>Employee Leave Request and Approval Workflow</p>
+        </div>
+
+        <div class="auth-card">
+            <h2>Create Account</h2>
+            <p class="auth-subtitle">Fill in your information to get started.</p>
+
+            <form id="registerForm">
+
+                <div class="form-group">
+                    <label for="full_name">Full Name</label>
+                    <input
+                        type="text"
+                        id="full_name"
+                        placeholder="Enter your full name"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <input
+                        type="email"
+                        id="email"
+                        placeholder="Enter your email"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input
+                        type="password"
+                        id="password"
+                        placeholder="Minimum 8 characters"
+                        minlength="8"
+                        required
+                    >
+                </div>
+
+                <input type="hidden" id="role" value="employee">
+
+                <div class="form-group">
+                    <label for="department">Department</label>
+                    <input
+                        type="text"
+                        id="department"
+                        placeholder="Enter your department"
+                        required
+                    >
+                </div>
+
+                <button type="submit" id="registerButton">Create Account</button>
+
+            </form>
+
+            <p id="message" class="auth-message"></p>
+
+            <p class="auth-footer">
+                Already have an account?
+                <a href="login.html">Login here</a>
+            </p>
+        </div>
+
+        <p class="auth-copyright">
+            Employee Leave Management System
+        </p>
+
+    </div>
+
+    <script>
+        document.getElementById('registerForm')
+            .addEventListener('submit', async (e) => {
+
+                e.preventDefault();
+
+                const userData = {
+                    full_name: document.getElementById('full_name').value.trim(),
+                    email: document.getElementById('email').value.trim(),
+                    password: document.getElementById('password').value,
+                    role: document.getElementById('role').value,
+                    department: document.getElementById('department').value.trim()
+                };
+
+                const message = document.getElementById('message');
+                const button = document.getElementById('registerButton');
+
+                button.disabled = true;
+                button.textContent = 'Creating Account...';
+                message.textContent = '';
+
+                try {
+                    const response = await fetch('/api/auth/register', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(userData)
+                    });
+
+                    const data = await response.json();
+
+                    message.textContent = data.message ||
+                        (response.ok ? 'Registration successful!' : 'Registration failed.');
+
+                    if (response.ok) {
+                        message.style.color = '#16a34a';
+                        document.getElementById('registerForm').reset();
+
+                        setTimeout(() => {
+                            window.location.href = 'login.html';
+                        }, 1500);
+                    } else {
+                        message.style.color = '#dc2626';
+                    }
+
+                } catch (error) {
+                    message.textContent = 'Unable to connect to the server.';
+                    message.style.color = '#dc2626';
+                } finally {
+                    button.disabled = false;
+                    button.textContent = 'Create Account';
+                }
+            });
+    </script>
+
+</body>
+</html>
+

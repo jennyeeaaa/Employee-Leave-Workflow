@@ -1,0 +1,149 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leave History | Employee Leave System</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="tailwind.css">
+</head>
+<body class="dashboard-page">
+
+    <main class="history-page">
+        <header class="history-header">
+            <div>
+                <p class="history-label">LEAVE MANAGEMENT</p>
+                <h1>Leave History</h1>
+                <p>View and track the status of your leave requests.</p>
+            </div>
+
+            <a href="dashboard.html" class="history-back-link">
+                ← Back to Dashboard
+            </a>
+        </header>
+
+        <section class="history-card">
+            <div class="history-card-heading">
+                <div>
+                    <h2>My Leave Requests</h2>
+                    <p>Summary of your submitted leave applications.</p>
+                </div>
+
+                <span class="history-status-label">Request Records</span>
+            </div>
+
+            <div class="history-table-wrapper">
+                <table class="history-table">
+                    <thead>
+                        <tr>
+                            <th>Leave Type</th>
+                            <th>Start Date</th>
+                            <th>End Date</th>
+                            <th>Total Days</th>
+                            <th>Reason</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="historyTable">
+                        <tr>
+                            <td colspan="6" class="history-empty">
+                                Loading leave history...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <p id="message" class="history-message"></p>
+        </section>
+    </main>
+
+    <script>
+        async function loadHistory() {
+            const table = document.getElementById('historyTable');
+
+            try {
+                const response = await fetch('/api/leaves/history');
+                const data = await response.json();
+
+                if (!response.ok) {
+                    table.innerHTML = `
+                        <tr>
+                            <td colspan="6" class="history-empty">
+                                Unable to load history.
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+
+                if (!data.requests || data.requests.length === 0) {
+                    table.innerHTML = `
+                        <tr>
+                            <td colspan="6" class="history-empty">
+                                No leave requests found.
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+
+                table.innerHTML = '';
+
+                data.requests.forEach(request => {
+                    const row = document.createElement('tr');
+
+                    [
+                        request.leave_type,
+                        request.start_date,
+                        request.end_date,
+                        request.total_days,
+                        request.reason
+                    ].forEach(value => {
+                        const cell = document.createElement('td');
+                        cell.textContent = value ?? '-';
+                        row.appendChild(cell);
+                    });
+
+                    const statusCell = document.createElement('td');
+                    const statusBadge = document.createElement('span');
+
+                    const status = request.status || 'Pending';
+
+                    statusBadge.textContent = status;
+                    statusBadge.className = 'history-status-badge';
+
+                    const normalizedStatus = status.toLowerCase();
+
+                    if (normalizedStatus === 'approved') {
+                        statusBadge.classList.add('approved');
+                    } else if (normalizedStatus === 'rejected') {
+                        statusBadge.classList.add('rejected');
+                    } else {
+                        statusBadge.classList.add('pending');
+                    }
+
+                    statusCell.appendChild(statusBadge);
+                    row.appendChild(statusCell);
+
+                    table.appendChild(row);
+                });
+
+            } catch (error) {
+                table.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="history-empty">
+                            Something went wrong while loading history.
+                        </td>
+                    </tr>
+                `;
+            }
+        }
+
+        loadHistory();
+    </script>
+
+</body>
+</html>

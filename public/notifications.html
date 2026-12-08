@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notifications | LeaveFlow</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="tailwind.css">
+</head>
+<body class="dashboard-page">
+<main class="new-feature-page">
+    <header class="new-feature-header">
+        <div>
+            <p class="new-feature-eyebrow">LEAVE MANAGEMENT</p>
+            <h1>Notifications</h1>
+            <p>Updates about leave requests and approval activities.</p>
+        </div>
+        <div class="feature-header-actions">
+            <button id="markAllRead" class="feature-primary-button" type="button">Mark all as read</button>
+            <a href="dashboard.html" class="feature-back-link">← Dashboard</a>
+        </div>
+    </header>
+
+    <section class="feature-panel">
+        <div class="notification-page-heading">
+            <h2>Notification History</h2>
+            <span id="unreadSummary" class="notification-summary">Loading...</span>
+        </div>
+        <div id="notificationList" class="notification-list">
+            <p class="feature-loading">Loading notifications...</p>
+        </div>
+        <p id="notificationMessage" class="feature-message"></p>
+    </section>
+</main>
+<script>
+    const list = document.getElementById('notificationList');
+
+    function formatDate(value) {
+        if (!value) return '';
+        const date = new Date(value.replace(' ', 'T') + 'Z');
+        return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+    }
+
+    async function loadNotifications() {
+        try {
+            const response = await fetch('/api/leaves/notifications');
+            const data = await response.json();
+            if (!response.ok) {
+                list.textContent = data.message || 'Unable to load notifications.';
+                return;
+            }
+
+            document.getElementById('unreadSummary').textContent =
+                data.unread_count + ' unread';
+            list.innerHTML = '';
+
+            if (!data.notifications.length) {
+                list.innerHTML = '<p class="feature-empty">You have no notifications yet.</p>';
+                return;
+            }
+
+            data.notifications.forEach(item => {
+                const card = document.createElement('article');
+                card.className = 'notification-item' + (item.is_read ? '' : ' unread');
+
+                const content = document.createElement('div');
+                content.className = 'notification-item-content';
+
+                const title = document.createElement('h3');
+                title.textContent = item.title;
+                const message = document.createElement('p');
+                message.textContent = item.message;
+                const date = document.createElement('small');
+                date.textContent = formatDate(item.created_at);
+
+                content.append(title, message, date);
+                card.appendChild(content);
+
+                if (!item.is_read) {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'notification-read-button';
+                    button.textContent = 'Mark as read';
+                    button.addEventListener('click', async () => {
+                        const result = await fetch('/api/leaves/notifications/' + item.id + '/read', { method: 'POST' });
+                        if (result.ok) loadNotifications();
+                    });
+                    card.appendChild(button);
+                } else {
+                    const readLabel = document.createElement('span');
+                    readLabel.className = 'notification-read-label';
+                    readLabel.textContent = 'Read';
+                    card.appendChild(readLabel);
+                }
+
+                list.appendChild(card);
+            });
+        } catch (error) {
+            list.textContent = 'Unable to load notifications.';
+        }
+    }
+
+    document.getElementById('markAllRead').addEventListener('click', async () => {
+        const response = await fetch('/api/leaves/notifications/read-all', { method: 'POST' });
+        if (response.ok) {
+            document.getElementById('notificationMessage').textContent = 'All notifications marked as read.';
+            loadNotifications();
+        }
+    });
+
+    loadNotifications();
+</script>
+</body>
+</html>

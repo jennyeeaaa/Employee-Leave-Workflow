@@ -1,0 +1,135 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Leave Balance | Employee Leave System</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="tailwind.css">
+</head>
+<body class="dashboard-page">
+
+    <main class="balance-page">
+        <header class="balance-header">
+            <div>
+                <p class="balance-label">LEAVE MANAGEMENT</p>
+                <h1>My Leave Balance</h1>
+                <p>Monitor your available and used leave credits.</p>
+            </div>
+
+            <a href="dashboard.html" class="balance-back-link">
+                ← Back to Dashboard
+            </a>
+        </header>
+
+        <section class="balance-card">
+            <div class="balance-card-heading">
+                <div>
+                    <h2>Leave Credits Overview</h2>
+                    <p>Here is a summary of your leave balances.</p>
+                </div>
+                <span class="balance-status">My Balances</span>
+            </div>
+
+            <div class="balance-table-wrapper">
+                <table class="balance-table">
+                    <thead>
+                        <tr>
+                            <th>Leave Type</th>
+                            <th>Total Days</th>
+                            <th>Used Days</th>
+                            <th>Remaining Days</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="balanceTable">
+                        <tr>
+                            <td colspan="4" class="balance-empty">
+                                Loading leave balance...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <p id="message" class="balance-message"></p>
+        </section>
+    </main>
+
+    <script>
+        async function loadBalances() {
+            const table = document.getElementById('balanceTable');
+
+            try {
+                const response = await fetch('/api/leaves/balance');
+                const data = await response.json();
+
+                if (!response.ok) {
+                    table.innerHTML = `
+                        <tr>
+                            <td colspan="4" class="balance-empty">
+                                Unable to load leave balance.
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+
+                if (!data.balances || data.balances.length === 0) {
+                    table.innerHTML = `
+                        <tr>
+                            <td colspan="4" class="balance-empty">
+                                No leave balances available.
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+
+                table.innerHTML = '';
+
+                data.balances.forEach(balance => {
+                    const row = document.createElement('tr');
+
+                    const values = [
+                        balance.leave_type,
+                        balance.total_days,
+                        balance.used_days,
+                        balance.remaining_days
+                    ];
+
+                    values.forEach((value, index) => {
+                        const cell = document.createElement('td');
+                        cell.textContent = value ?? '-';
+
+                        if (index === 0) {
+                            cell.className = 'balance-leave-type';
+                        }
+
+                        if (index === 3) {
+                            cell.className = 'balance-remaining';
+                        }
+
+                        row.appendChild(cell);
+                    });
+
+                    table.appendChild(row);
+                });
+
+            } catch (error) {
+                table.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="balance-empty">
+                            Something went wrong while loading leave balance.
+                        </td>
+                    </tr>
+                `;
+            }
+        }
+
+        loadBalances();
+    </script>
+
+</body>
+</html>

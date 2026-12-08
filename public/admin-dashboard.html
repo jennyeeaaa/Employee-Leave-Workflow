@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Dashboard | LeaveFlow</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="tailwind.css">
+<style>
+.admin-dashboard .dashboard-sidebar{width:270px;padding:30px 22px}
+.admin-dashboard .dashboard-main{padding:clamp(28px,4vw,54px);max-width:1700px}
+.admin-dashboard .dashboard-header h1{font-size:clamp(30px,3vw,38px)}
+.admin-dashboard .welcome-banner{min-height:190px;padding:clamp(28px,4vw,42px)}
+.admin-dashboard .welcome-banner h2{font-size:clamp(25px,3vw,34px)}
+.admin-dashboard .dashboard-menu{grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:22px}
+.admin-dashboard .dashboard-card{padding:28px;min-height:220px}
+.admin-dashboard .dashboard-card h3{font-size:18px}
+.admin-dashboard .dashboard-card p{font-size:14px;min-height:48px}
+.admin-dashboard .card-icon{width:54px;height:54px;font-size:26px}
+@media(max-width:700px){.admin-dashboard .dashboard-sidebar{width:100%}.admin-dashboard .dashboard-main{padding:22px 16px}.admin-dashboard .dashboard-menu{grid-template-columns:1fr}}
+</style>
+</head>
+<body class="dashboard-page admin-dashboard">
+<div class="dashboard-layout">
+<aside class="dashboard-sidebar">
+    <div class="sidebar-brand"><div class="brand-icon">EL</div><div><h2>LeaveFlow</h2><p>Management System</p></div></div>
+    <p class="sidebar-label">ADMIN MENU</p>
+    <nav class="sidebar-nav">
+        <a href="/admin-dashboard.html" class="active">▦ Dashboard</a>
+        <a href="/admin-accounts.html">♙ Account Management</a>
+        <a href="/admin-departments.html">▦ Department Management</a>
+        <a href="/admin-employees.html">♧ Employee Master List</a>
+        <a href="/company-leave-reports.html">▤ Company Leave Reports</a>
+        <a href="/change-password.html">⚿ Change Password</a>
+    </nav>
+    <div class="sidebar-bottom"><p>Employee Leave Workflow</p><small>System Administrator</small></div>
+</aside>
+<main class="dashboard-main">
+    <header class="dashboard-header">
+        <div><h1>Admin Dashboard</h1><p>Manage users, departments, employees, and company leave records.</p></div>
+        <button id="logoutButton" class="logout-button">Logout</button>
+    </header>
+    <section class="welcome-banner">
+        <div><p class="welcome-label">SYSTEM ADMINISTRATOR PORTAL</p><h2>Welcome, <span id="adminName">Administrator</span>!</h2><p>Manage your Employee Leave Request and Approval Workflow from one place.</p></div>
+        <div class="welcome-icon">⚙️</div>
+    </section>
+    <section class="dashboard-section">
+        <div class="section-heading"><div><h2>System Management</h2><p>Choose a module to manage.</p></div><span class="role-badge">System Admin</span></div>
+        <div class="dashboard-menu">
+            <a href="/admin-accounts.html" class="dashboard-card"><div class="card-icon blue">♙</div><h3>Account Management</h3><p>Create Department Head and HR Staff accounts, and manage account status.</p><span>Manage accounts →</span></a>
+            <a href="/admin-departments.html" class="dashboard-card"><div class="card-icon purple">▦</div><h3>Department Management</h3><p>Add departments and assign one Department Head to each department.</p><span>Manage departments →</span></a>
+            <a href="/admin-employees.html" class="dashboard-card"><div class="card-icon green">♧</div><h3>Employee Master List</h3><p>Add, update, search, and manage employee records.</p><span>Manage employees →</span></a>
+            <a href="/company-leave-reports.html" class="dashboard-card"><div class="card-icon orange">▤</div><h3>Company Leave Reports</h3><p>View company-wide leave records and approval history.</p><span>View reports →</span></a>
+            <a href="/change-password.html" class="dashboard-card"><div class="card-icon blue">⚿</div><h3>Change Password</h3><p>Update your System Admin account password.</p><span>Update password →</span></a>
+        </div>
+    </section>
+    <footer class="dashboard-footer">Employee Leave Request and Approval Workflow</footer>
+    <p id="message" class="auth-message" role="status"></p>
+</main>
+</div>
+<script>
+async function checkAdmin(){
+    try{const r=await fetch('/api/auth/admin-me');if(!r.ok){location.href='/login.html';return;}const d=await r.json();document.getElementById('adminName').textContent=d.admin.full_name;}
+    catch(e){location.href='/login.html';}
+}
+document.getElementById('logoutButton').addEventListener('click',async()=>{
+    try{const r=await fetch('/api/auth/admin-logout',{method:'POST'});if(r.ok)location.href='/login.html';else document.getElementById('message').textContent='Unable to log out. Please try again.';}
+    catch(e){document.getElementById('message').textContent='Unable to log out. Please try again.';}
+});
+checkAdmin();
+</script>
+</body></html>

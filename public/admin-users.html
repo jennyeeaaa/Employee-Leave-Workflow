@@ -1,0 +1,143 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Management - Employee Leave System</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="tailwind.css">
+</head>
+<body class="auth-page">
+
+    <div class="auth-container">
+        <div class="auth-brand">
+            <div class="auth-logo">EL</div>
+            <h1>Employee Leave System</h1>
+            <p>System Administrator Portal</p>
+        </div>
+
+        <div class="auth-card">
+            <h2>User Management</h2>
+            <p class="auth-subtitle">
+                Create Department Head and HR Staff accounts.
+            </p>
+
+            <form id="createUserForm">
+
+                <div class="form-group">
+                    <label for="full_name">Full Name</label>
+                    <input type="text" id="full_name"
+                        placeholder="Enter full name" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <input type="email" id="email"
+                        placeholder="Enter email address" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Temporary Password</label>
+                    <input type="password" id="password"
+                        placeholder="At least 8 characters"
+                        minlength="8" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="department">Department</label>
+                    <select id="department" required><option value="">Loading departments...</option></select>
+                </div>
+
+                <div class="form-group">
+                    <label for="role">User Role</label>
+                    <select id="role" required>
+                        <option value="">Select User Role</option>
+                        <option value="department_head">Department Head</option>
+                        <option value="hr">HR Staff</option>
+                    </select>
+                </div>
+
+                <button type="submit" id="createButton">
+                    Create Account
+                </button>
+            </form>
+
+            <p id="message" class="auth-message"></p>
+
+            <p class="auth-footer">
+                <a href="admin-dashboard.html">Back to Admin Dashboard</a>
+            </p>
+        </div>
+
+        <p class="auth-copyright">
+            Employee Leave Management System
+        </p>
+    </div>
+
+    <script>
+        const form = document.getElementById('createUserForm');
+        const button = document.getElementById('createButton');
+        const message = document.getElementById('message');
+
+        async function loadDepartments() {
+            const response = await fetch('/api/departments');
+            if (!response.ok) { window.location.href = 'admin-login.html'; return; }
+            const data = await response.json();
+            const select = document.getElementById('department');
+            select.innerHTML = '<option value="">Select Department</option>' +
+                data.departments.filter(d => d.status === 'Active')
+                    .map(d => `<option value="${d.name}">${d.name}</option>`).join('');
+        }
+        loadDepartments();
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            button.disabled = true;
+            button.textContent = 'Creating Account...';
+            message.textContent = '';
+
+            const user = {
+                full_name: document.getElementById('full_name').value.trim(),
+                email: document.getElementById('email').value.trim(),
+                password: document.getElementById('password').value,
+                department: document.getElementById('department').value.trim(),
+                role: document.getElementById('role').value
+            };
+
+            try {
+                const response = await fetch('/api/auth/admin-create-user', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(user)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    message.textContent = data.message;
+
+if (response.ok) {
+    message.style.color = "green";
+} else {
+    message.style.color = "red";
+}
+                    form.reset();
+                } else {
+                    message.textContent = data.message || 'Unable to create account.';
+                }
+
+            } catch (error) {
+                message.textContent = 'Unable to connect to the server.';
+            } finally {
+                button.disabled = false;
+                button.textContent = 'Create Account';
+            }
+        });
+    </script>
+
+</body>
+</html>

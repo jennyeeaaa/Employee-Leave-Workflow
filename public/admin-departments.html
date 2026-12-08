@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Department Management | LeaveFlow</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="tailwind.css">
+<style>
+body{margin:0;background:#f4f6fb;font-family:Arial,sans-serif;color:#25324b}.workspace{max-width:1450px;margin:auto;padding:34px clamp(16px,4vw,56px)}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:25px}.top h1{margin:0;font-size:clamp(27px,3vw,36px);color:#172b4d}.top p{color:#718096;margin:8px 0 0}.panel{background:#fff;border:1px solid #e7edf5;border-radius:18px;padding:clamp(20px,3vw,30px);box-shadow:0 8px 26px rgba(24,48,82,.06);margin-bottom:22px}.panel h2{margin:0 0 8px;color:#172b4d}.panel p{color:#718096}.add-form{display:flex;gap:12px;flex-wrap:wrap}.add-form input{flex:1;min-width:230px;padding:13px;border:1px solid #d4dce8;border-radius:9px;font-size:15px}.btn{display:inline-block;border:0;border-radius:9px;padding:12px 17px;font-weight:700;cursor:pointer;text-decoration:none}.primary{background:#245fa8;color:white}.secondary{background:#e8eef7;color:#29466f}.table-wrap{overflow-x:auto}table{width:100%;min-width:760px;border-collapse:collapse;margin-top:16px}th,td{text-align:left;padding:15px 13px;border-bottom:1px solid #edf1f6}th{background:#f7f9fc;color:#56657b;font-size:13px}select{max-width:280px;width:100%;padding:10px;border:1px solid #d4dce8;border-radius:8px;background:#fff}#message{min-height:22px;font-weight:600}.help{background:#f4f7fb;padding:12px 14px;border-radius:9px;font-size:13px;color:#66758b;line-height:1.5}
+@media(max-width:600px){.workspace{padding:20px 12px}.panel{padding:18px}}
+</style></head>
+<body><main class="workspace">
+<header class="top"><div><h1>Department Management</h1><p>Manage department names and assign one Department Head per department.</p></div><a class="btn secondary" href="/admin-dashboard.html">← Back to Dashboard</a></header>
+<section class="panel"><h2>Add Department</h2><p>Create a department before assigning employees or a Department Head.</p>
+<form id="departmentForm" class="add-form"><input id="departmentName" required maxlength="100" placeholder="Enter department name"><button class="btn primary" type="submit">Add Department</button></form>
+<p id="message" role="status"></p>
+</section>
+<section class="panel"><h2>Departments and Assigned Heads</h2><p class="help">To create a new Department Head account, select <b>Account Management</b>. After creating the account and choosing its department, the assignment will appear here automatically. You can also change or clear an existing assignment below.</p>
+<div style="margin-top:16px"><a class="btn primary" href="/admin-accounts.html#createAccountForm">＋ Create Department Head / HR Account</a></div>
+<div class="table-wrap"><table><thead><tr><th>Department</th><th>Status</th><th>Assigned Department Head</th><th>Actions</th></tr></thead><tbody id="departmentRows"><tr><td colspan="4">Loading departments...</td></tr></tbody></table></div>
+</section></main>
+<script>
+const rows=document.getElementById('departmentRows'),msg=document.getElementById('message');
+async function load(){
+ try{
+  const [dr,ar]=await Promise.all([fetch('/api/departments'),fetch('/api/auth/admin-users')]);
+  if(!dr.ok||!ar.ok){location.href='/admin-login.html';return;}
+  const ds=(await dr.json()).departments, accounts=(await ar.json()).accounts.filter(a=>a.role==='department_head'&&a.status==='Active');
+  rows.innerHTML='';
+  ds.forEach(d=>{
+   const tr=document.createElement('tr'),name=document.createElement('td');name.textContent=d.name;
+   const status=document.createElement('td');status.textContent=d.status;
+   const head=document.createElement('td'),sel=document.createElement('select');
+   const none=document.createElement('option');none.value='';none.textContent='— No assigned head —';sel.append(none);
+   accounts.filter(a=>a.department&&a.department.toLowerCase()===d.name.toLowerCase()).forEach(a=>{const o=document.createElement('option');o.value=String(a.id);o.textContent=a.full_name+' ('+a.email+')';sel.append(o);});
+   if(d.head_user_id!==null&&d.head_user_id!==undefined)sel.value=String(d.head_user_id);
+   if(d.status!=='Active')sel.disabled=true;
+   sel.addEventListener('change',async()=>{
+    const r=await fetch('/api/departments/'+d.id+'/head',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({head_user_id:sel.value||null})});
+    const j=await r.json();msg.textContent=j.message;msg.style.color=r.ok?'#167447':'#b42318';load();
+   });head.append(sel);
+   const actions=document.createElement('td'),edit=document.createElement('button');edit.className='btn secondary';edit.textContent='Edit';
+   edit.onclick=async()=>{const n=prompt('Department name:',d.name);if(n===null)return;const active=confirm('Keep this department Active? Click Cancel to set it Inactive.');const r=await fetch('/api/departments/'+d.id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n,status:active?'Active':'Inactive'})});const j=await r.json();msg.textContent=j.message;msg.style.color=r.ok?'#167447':'#b42318';load();};
+   actions.append(edit);tr.append(name,status,head,actions);rows.append(tr);
+  });
+ }catch(e){msg.textContent='Unable to load departments.';msg.style.color='#b42318';}
+}
+document.getElementById('departmentForm').addEventListener('submit',async e=>{e.preventDefault();const r=await fetch('/api/departments',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:document.getElementById('departmentName').value})});const j=await r.json();msg.textContent=j.message;msg.style.color=r.ok?'#167447':'#b42318';if(r.ok){e.target.reset();load();}});
+load();
+</script></body></html>

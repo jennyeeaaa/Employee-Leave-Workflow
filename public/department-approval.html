@@ -1,0 +1,196 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Department Head Approval | LeaveFlow</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="tailwind.css">
+</head>
+<body class="dashboard-page">
+
+    <main class="approval-page-container">
+        <header class="approval-page-header">
+            <div>
+                <p class="page-eyebrow">LEAVE MANAGEMENT</p>
+                <h1>Department Head Approval</h1>
+                <p class="approval-page-subtitle">
+                    Review and manage employee leave requests.
+                </p>
+            </div>
+
+            <a href="dashboard.html" class="back-dashboard-link">
+                ← Back to Dashboard
+            </a>
+        </header>
+
+        <section class="approval-card">
+            <div class="approval-card-heading">
+                <div>
+                    <h2>Pending Leave Requests</h2>
+                    <p>Check the details before approving or rejecting.</p>
+                </div>
+                <span class="approval-label">For Review</span>
+            </div>
+
+            <div class="approval-table-wrapper">
+                <table class="approval-table">
+                    <thead>
+                        <tr>
+                            <th>Employee</th>
+                            <th>Leave Type</th>
+                            <th>Start Date</th>
+                            <th>End Date</th>
+                            <th>Total Days</th>
+                            <th>Reason</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="requestsTable">
+                        <tr>
+                            <td colspan="7" class="table-message">
+                                Loading requests...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <p id="message" class="approval-message" role="status"></p>
+        </section>
+    </main>
+
+    <script>
+        async function loadRequests() {
+            const table = document.getElementById('requestsTable');
+
+            table.innerHTML = `
+                <tr>
+                    <td colspan="7" class="table-message">
+                        Loading requests...
+                    </td>
+                </tr>
+            `;
+
+            try {
+                const response = await fetch('/api/leaves/pending-department');
+                const data = await response.json();
+
+                if (!response.ok) {
+                    table.innerHTML = `
+                        <tr>
+                            <td colspan="7" class="table-message">
+                                Unable to load requests.
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+
+                if (!data.requests || data.requests.length === 0) {
+                    table.innerHTML = `
+                        <tr>
+                            <td colspan="7" class="table-message">
+                                No pending requests found.
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+
+                table.innerHTML = '';
+
+                data.requests.forEach(request => {
+                    const row = document.createElement('tr');
+
+                    const values = [
+                        request.employee,
+                        request.leave_type,
+                        request.start_date,
+                        request.end_date,
+                        request.total_days,
+                        request.reason
+                    ];
+
+                    values.forEach(value => {
+                        const cell = document.createElement('td');
+                        cell.textContent = value ?? '-';
+                        row.appendChild(cell);
+                    });
+
+                    const actionCell = document.createElement('td');
+                    actionCell.className = 'approval-actions';
+
+                    const approveButton = document.createElement('button');
+                    approveButton.textContent = 'Approve';
+                    approveButton.className = 'approve-button';
+                    approveButton.onclick = () =>
+                        reviewRequest(request.id, 'Approved');
+
+                    const rejectButton = document.createElement('button');
+                    rejectButton.textContent = 'Reject';
+                    rejectButton.className = 'reject-button';
+                    rejectButton.onclick = () =>
+                        reviewRequest(request.id, 'Rejected');
+
+                    actionCell.appendChild(approveButton);
+                    actionCell.appendChild(rejectButton);
+                    row.appendChild(actionCell);
+
+                    table.appendChild(row);
+                });
+
+            } catch (error) {
+                table.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="table-message">
+                            Something went wrong while loading requests.
+                        </td>
+                    </tr>
+                `;
+            }
+        }
+
+        async function reviewRequest(id, decision) {
+            const remarks = prompt('Enter remarks (optional):');
+
+            if (remarks === null) return;
+
+            const message = document.getElementById('message');
+            message.textContent = 'Processing request...';
+            message.className = 'approval-message';
+
+            try {
+                const response = await fetch(
+                    `/api/leaves/${id}/department-review`,
+                    {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ decision, remarks })
+                    }
+                );
+
+                const data = await response.json();
+
+                message.textContent = data.message || 'Request processed.';
+                message.className = response.ok
+                    ? 'approval-message success'
+                    : 'approval-message error';
+
+                if (response.ok) {
+                    loadRequests();
+                }
+            } catch (error) {
+                message.textContent = 'Unable to process approval.';
+                message.className = 'approval-message error';
+            }
+        }
+
+        loadRequests();
+    </script>
+
+</body>
+</html>

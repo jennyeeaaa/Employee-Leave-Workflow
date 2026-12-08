@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Balance and Usage Report | LeaveFlow</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="tailwind.css">
+</head>
+<body class="dashboard-page">
+<main class="new-feature-page">
+    <header class="new-feature-header">
+        <div>
+            <p class="new-feature-eyebrow">LEAVE MANAGEMENT</p>
+            <h1>Balance and Usage Report</h1>
+            <p>Review your leave credits and approved leave usage.</p>
+        </div>
+        <a href="dashboard.html" class="feature-back-link">← Dashboard</a>
+    </header>
+
+    <section class="report-summary-grid">
+        <article class="report-summary-card"><span>Total Leave Credits</span><strong id="totalDays">—</strong></article>
+        <article class="report-summary-card"><span>Used Leave Credits</span><strong id="usedDays">—</strong></article>
+        <article class="report-summary-card"><span>Remaining Leave Credits</span><strong id="remainingDays">—</strong></article>
+        <article class="report-summary-card"><span>Approved Leave Days</span><strong id="approvedDays">—</strong></article>
+    </section>
+
+    <section class="feature-panel report-panel">
+        <h2>Leave Balance Summary</h2>
+        <div class="feature-table-wrap">
+            <table class="feature-table">
+                <thead><tr><th>Leave Type</th><th>Total Days</th><th>Used Days</th><th>Remaining Days</th></tr></thead>
+                <tbody id="balanceRows"><tr><td colspan="4">Loading report...</td></tr></tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="feature-panel report-panel">
+        <h2>Approved Leave Usage</h2>
+        <div class="feature-table-wrap">
+            <table class="feature-table">
+                <thead><tr><th>Leave Type</th><th>Approved Requests</th><th>Approved Days</th></tr></thead>
+                <tbody id="usageRows"><tr><td colspan="3">Loading report...</td></tr></tbody>
+            </table>
+        </div>
+        <p id="reportMessage" class="feature-message"></p>
+    </section>
+</main>
+<script>
+    function addCell(row, value) {
+        const cell = document.createElement('td');
+        cell.textContent = value ?? '0';
+        row.appendChild(cell);
+    }
+
+    async function loadReport() {
+        try {
+            const response = await fetch('/api/leaves/report');
+            const data = await response.json();
+            if (!response.ok) {
+                document.getElementById('reportMessage').textContent =
+                    data.message || 'Unable to load report.';
+                return;
+            }
+
+            document.getElementById('totalDays').textContent = data.totals.total_days;
+            document.getElementById('usedDays').textContent = data.totals.used_days;
+            document.getElementById('remainingDays').textContent = data.totals.remaining_days;
+            document.getElementById('approvedDays').textContent = data.totals.approved_days;
+
+            const balances = document.getElementById('balanceRows');
+            balances.innerHTML = '';
+            data.balances.forEach(item => {
+                const row = document.createElement('tr');
+                [item.leave_type, item.total_days, item.used_days, item.remaining_days]
+                    .forEach(value => addCell(row, value));
+                balances.appendChild(row);
+            });
+
+            const usage = document.getElementById('usageRows');
+            usage.innerHTML = '';
+            data.usage.forEach(item => {
+                const row = document.createElement('tr');
+                [item.leave_type, item.approved_requests, item.approved_days]
+                    .forEach(value => addCell(row, value));
+                usage.appendChild(row);
+            });
+        } catch (error) {
+            document.getElementById('reportMessage').textContent =
+                'Something went wrong while generating the report.';
+        }
+    }
+    loadReport();
+</script>
+</body>
+</html>

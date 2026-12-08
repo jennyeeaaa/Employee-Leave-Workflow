@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Account Management | LeaveFlow</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="tailwind.css">
+    <style>
+        .admin-workspace{min-height:100vh;background:#f4f6fb;padding:34px clamp(18px,4vw,58px);font-family:Arial,sans-serif;color:#25324b}
+        .admin-topbar{max-width:1450px;margin:0 auto 26px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+        .admin-topbar h1{font-size:clamp(27px,3vw,36px);margin:0;color:#172b4d}
+        .admin-topbar p{margin:8px 0 0;color:#718096}
+        .admin-content{max-width:1450px;margin:auto;display:grid;gap:24px}
+        .admin-panel{background:#fff;border:1px solid #e7edf5;border-radius:18px;padding:clamp(20px,3vw,30px);box-shadow:0 8px 26px rgba(24,48,82,.06)}
+        .admin-panel h2{font-size:22px;color:#172b4d;margin:0 0 7px}
+        .admin-panel .sub{color:#718096;margin:0 0 22px}
+        .account-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px}
+        .account-form-grid label{display:block;font-size:14px;font-weight:700;margin-bottom:8px;color:#34445e}
+        .account-form-grid input,.account-form-grid select{width:100%;padding:13px 14px;border:1px solid #d4dce8;border-radius:9px;font-size:15px;background:white}
+        .account-form-grid input:focus,.account-form-grid select:focus{outline:3px solid #dbeafe;border-color:#3979cf}
+        .form-full{grid-column:1/-1}
+        .primary-btn,.secondary-btn,.status-btn{border:0;border-radius:9px;padding:12px 18px;font-weight:700;cursor:pointer}
+        .primary-btn{background:#245fa8;color:#fff}.primary-btn:hover{background:#194c8c}
+        .secondary-btn{background:#e8eef7;color:#29466f;text-decoration:none;display:inline-block}
+        .account-table-wrap{overflow-x:auto}
+        .account-table{width:100%;min-width:800px;border-collapse:collapse}
+        .account-table th,.account-table td{padding:15px 13px;text-align:left;border-bottom:1px solid #edf1f6}
+        .account-table th{background:#f7f9fc;color:#56657b;font-size:13px}
+        .status-pill{display:inline-block;padding:6px 11px;border-radius:30px;font-size:12px;font-weight:700}
+        .status-active{background:#dcfce7;color:#167447}.status-inactive{background:#fee2e2;color:#b42318}
+        .deactivate{background:#fee2e2;color:#b42318}.activate{background:#dcfce7;color:#167447}
+        .account-message{min-height:20px;font-weight:600;margin:14px 0 0}
+
+        .edit-account-dialog{width:min(560px,calc(100% - 28px));border:0;border-radius:18px;padding:26px;box-shadow:0 24px 70px rgba(15,35,65,.25)}
+        .edit-account-dialog::backdrop{background:rgba(15,27,45,.55)}
+        .edit-account-dialog h2{margin:0 0 8px;color:#172b4d}
+        .edit-account-dialog .sub{color:#718096;margin:0 0 20px}
+        .edit-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:20px}
+        .edit-btn{background:#e8eef7;color:#29466f}
+        .edit-account-dialog label{display:block;font-size:14px;font-weight:700;margin:14px 0 7px;color:#34445e}
+        .edit-account-dialog input,.edit-account-dialog select{width:100%;padding:12px;border:1px solid #d4dce8;border-radius:9px;font-size:15px}
+
+        .role-note{font-size:13px;color:#66758b;background:#f4f7fb;border-radius:9px;padding:12px 14px;margin-top:16px;line-height:1.5}
+        @media(max-width:700px){.account-form-grid{grid-template-columns:1fr}.form-full{grid-column:auto}.admin-workspace{padding:20px 12px}.admin-panel{padding:18px}}
+    </style>
+</head>
+<body>
+<div class="admin-workspace">
+    <header class="admin-topbar">
+        <div><h1>Account Management</h1><p>Create Department Head and HR accounts, then manage account access.</p></div>
+        <a class="secondary-btn" href="/admin-dashboard.html">← Back to Dashboard</a>
+    </header>
+
+    <main class="admin-content">
+        <section class="admin-panel">
+            <h2>Create Higher-Level Account</h2>
+            <p class="sub">System Admin can create Department Head and HR Staff accounts here.</p>
+            <form id="createAccountForm">
+                <div class="account-form-grid">
+                    <div><label for="newFullName">Full Name</label><input id="newFullName" required maxlength="120" placeholder="Enter full name"></div>
+                    <div><label for="newEmail">Email Address</label><input id="newEmail" type="email" required maxlength="160" placeholder="name@example.com"></div>
+                    <div><label for="newRole">Account Role</label><select id="newRole" required><option value="">Select account role</option><option value="department_head">Department Head</option><option value="hr">HR Staff</option></select></div>
+                    <div><label for="newDepartment">Assigned Department</label><select id="newDepartment" required><option value="">Select department</option></select></div>
+                    <div class="form-full"><label for="newPassword">Temporary Password</label><input id="newPassword" type="password" minlength="8" required autocomplete="new-password" placeholder="At least 8 characters"></div>
+                    <div class="form-full"><button class="primary-btn" id="createAccountButton" type="submit">Create Account</button></div>
+                </div>
+            </form>
+            <p class="role-note">One active Department Head can be assigned to each department. HR Staff accounts are created separately and do not occupy the Department Head assignment.</p>
+            <p id="createMessage" class="account-message" role="status"></p>
+        </section>
+
+        <section class="admin-panel">
+            <h2>Existing Accounts</h2>
+            <p class="sub">Search accounts and activate or deactivate access.</p>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px">
+                <input type="search" id="searchInput" placeholder="Search name, email, or department..." style="flex:1;min-width:230px;padding:12px;border:1px solid #d4dce8;border-radius:9px">
+                <button class="secondary-btn" type="button" onclick="loadAccounts()">Search</button>
+                <button class="secondary-btn" type="button" onclick="resetSearch()">Reset</button>
+            </div>
+            <p id="accountCount" style="color:#718096">Loading accounts...</p>
+            <div class="account-table-wrap">
+                <table class="account-table">
+                    <thead><tr><th>Full Name</th><th>Email</th><th>Role</th><th>Department</th><th>Status</th><th>Action</th></tr></thead>
+                    <tbody id="accountTable"><tr><td colspan="6">Loading accounts...</td></tr></tbody>
+                </table>
+            </div>
+            <p id="message" class="account-message" role="status"></p>
+        </section>
+    </main>
+</div>
+
+<dialog class="edit-account-dialog" id="editAccountDialog">
+    <form id="editAccountForm">
+        <h2>Edit Account Details</h2>
+        <p class="sub">Update the account name, email address, or department. The account role and leave approval history will remain unchanged.</p>
+        <input type="hidden" id="editAccountId">
+        <label for="editFullName">Full Name</label>
+        <input id="editFullName" required maxlength="120">
+        <label for="editEmail">Email Address</label>
+        <input id="editEmail" type="email" required maxlength="160">
+        <label for="editDepartment">Assigned Department</label>
+        <select id="editDepartment" required></select>
+        <p id="editAccountMessage" class="account-message" role="status"></p>
+        <div class="edit-actions">
+            <button class="secondary-btn" type="button" id="cancelEditButton">Cancel</button>
+            <button class="primary-btn" type="submit" id="saveEditButton">Save Changes</button>
+        </div>
+    </form>
+</dialog>
+
+<script>
+const accountTable=document.getElementById('accountTable');
+const message=document.getElementById('message');
+const accountCount=document.getElementById('accountCount');
+const searchInput=document.getElementById('searchInput');
+const createMessage=document.getElementById('createMessage');
+const roleSelect=document.getElementById('newRole');
+const departmentSelect=document.getElementById('newDepartment');
+let activeDepartments=[];
+
+async function checkAdmin(){
+    try{const r=await fetch('/api/auth/admin-me');if(!r.ok){location.href='/login.html';return false;}return true;}
+    catch(e){location.href='/login.html';return false;}
+}
+async function loadDepartments(){
+    const r=await fetch('/api/departments');const data=await r.json();
+    if(!r.ok)throw new Error(data.message||'Unable to load departments.');
+    activeDepartments=(data.departments||[]).filter(d=>d.status==='Active');
+    renderDepartmentOptions();
+}
+function renderDepartmentOptions(){
+    const selectedRole=roleSelect.value;
+    departmentSelect.innerHTML='<option value="">Select department</option>';
+    activeDepartments.forEach(d=>{
+        const o=document.createElement('option');o.value=d.name;
+        const alreadyAssigned=Boolean(d.head_user_id);
+        o.textContent=d.name+(selectedRole==='department_head'&&alreadyAssigned?' — Head already assigned':'');
+        if(selectedRole==='department_head'&&alreadyAssigned)o.disabled=true;
+        departmentSelect.append(o);
+    });
+}
+function formatRole(role){return ({employee:'Employee',department_head:'Department Head',hr:'HR Staff'})[role]||role;}
+async function loadAccounts(){
+    message.textContent='Loading accounts...';message.style.color='#56657b';
+    try{
+        const r=await fetch('/api/auth/admin-users?search='+encodeURIComponent(searchInput.value.trim()));
+        const data=await r.json();if(!r.ok)throw new Error(data.message||'Unable to load accounts.');
+        accountTable.innerHTML='';accountCount.textContent='Total accounts: '+data.total;
+        if(!data.accounts.length){accountTable.innerHTML='<tr><td colspan="6">No accounts found.</td></tr>';message.textContent='';return;}
+        data.accounts.forEach(a=>{
+            const tr=document.createElement('tr');
+            [a.full_name,a.email,formatRole(a.role),a.department].forEach(v=>{const td=document.createElement('td');td.textContent=v||'-';tr.append(td);});
+            const status=document.createElement('td');const pill=document.createElement('span');pill.className='status-pill '+(a.status==='Active'?'status-active':'status-inactive');pill.textContent=a.status;status.append(pill);tr.append(status);
+            const action=document.createElement('td');
+            const editBtn=document.createElement('button');editBtn.className='status-btn edit-btn';editBtn.textContent='Edit';editBtn.style.marginRight='7px';editBtn.onclick=()=>openEditAccount(a);action.append(editBtn);
+            const resetBtn=document.createElement('button');resetBtn.className='status-btn edit-btn';resetBtn.textContent='Reset Password';resetBtn.style.marginRight='7px';resetBtn.onclick=()=>resetUserPassword(a.id,a.full_name);action.append(resetBtn);
+            const btn=document.createElement('button');btn.className='status-btn '+(a.status==='Active'?'deactivate':'activate');btn.textContent=a.status==='Active'?'Deactivate':'Reactivate';btn.onclick=()=>updateStatus(a.id,a.status==='Active'?'Inactive':'Active');action.append(btn);tr.append(action);
+            accountTable.append(tr);
+        });message.textContent='';
+    }catch(e){message.textContent=e.message;message.style.color='#b42318';accountTable.innerHTML='<tr><td colspan="6">Unable to display accounts.</td></tr>';}
+}
+
+function openEditAccount(account){
+    document.getElementById('editAccountId').value=account.id;
+    document.getElementById('editFullName').value=account.full_name||'';
+    document.getElementById('editEmail').value=account.email||'';
+    const select=document.getElementById('editDepartment');
+    select.innerHTML='';
+    const accountDepartments=[...activeDepartments];
+    if(account.department && !accountDepartments.some(d=>d.name.toLowerCase()===account.department.toLowerCase())){
+        accountDepartments.push({name:account.department,status:'Inactive',head_user_id:null});
+    }
+    accountDepartments.forEach(d=>{
+        const option=document.createElement('option');
+        option.value=d.name;
+        option.textContent=d.name+(d.status==='Inactive'?' — Inactive':'')+(d.head_user_id && Number(d.head_user_id)!==Number(account.id)?' — Head already assigned':'');
+        if(d.head_user_id && Number(d.head_user_id)!==Number(account.id) && account.role==='department_head')option.disabled=true;
+        select.append(option);
+    });
+    select.value=account.department||'';
+    const msg=document.getElementById('editAccountMessage');msg.textContent='';msg.style.color='#56657b';
+    document.getElementById('editAccountDialog').showModal();
+}
+document.getElementById('cancelEditButton').addEventListener('click',()=>document.getElementById('editAccountDialog').close());
+document.getElementById('editAccountForm').addEventListener('submit',async event=>{
+    event.preventDefault();
+    const id=document.getElementById('editAccountId').value;
+    const saveButton=document.getElementById('saveEditButton');
+    const editMessage=document.getElementById('editAccountMessage');
+    saveButton.disabled=true;editMessage.textContent='Saving changes...';editMessage.style.color='#56657b';
+    const payload={
+        full_name:document.getElementById('editFullName').value.trim(),
+        email:document.getElementById('editEmail').value.trim(),
+        department:document.getElementById('editDepartment').value
+    };
+    try{
+        const response=await fetch('/api/auth/admin-users/'+id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+        const data=await response.json();
+        if(!response.ok)throw new Error(data.message||'Unable to update account.');
+        editMessage.textContent=data.message;editMessage.style.color='#167447';
+        await loadDepartments();await loadAccounts();
+        setTimeout(()=>document.getElementById('editAccountDialog').close(),650);
+    }catch(error){editMessage.textContent=error.message;editMessage.style.color='#b42318';}
+    finally{saveButton.disabled=false;}
+});
+
+async function updateStatus(id,status){
+    const action=status==='Inactive'?'deactivate':'reactivate';if(!confirm('Are you sure you want to '+action+' this account?'))return;
+    try{const r=await fetch('/api/auth/admin-users/'+id+'/status',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({status})});const d=await r.json();if(!r.ok)throw new Error(d.message);message.textContent=d.message;message.style.color='#167447';await loadAccounts();await loadDepartments();}
+    catch(e){message.textContent=e.message;message.style.color='#b42318';}
+}
+async function resetUserPassword(id,fullName){
+    const temporaryPassword=prompt('Enter a new temporary password for '+fullName+' (at least 8 characters):');
+    if(temporaryPassword===null)return;
+    if(temporaryPassword.length<8){message.textContent='Password must be at least 8 characters.';message.style.color='#b42318';return;}
+    if(!confirm('Reset the password for '+fullName+'?'))return;
+    try{
+        const response=await fetch('/api/auth/admin-users/'+id+'/reset-password',{
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({new_password:temporaryPassword})
+        });
+        const data=await response.json();
+        if(!response.ok)throw new Error(data.message||'Unable to reset password.');
+        message.textContent=data.message;message.style.color='#167447';
+    }catch(error){message.textContent=error.message;message.style.color='#b42318';}
+}
+function resetSearch(){searchInput.value='';loadAccounts();}
+document.getElementById('createAccountForm').addEventListener('submit',async e=>{
+    e.preventDefault();createMessage.textContent='Creating account...';createMessage.style.color='#56657b';
+    const button=document.getElementById('createAccountButton');button.disabled=true;
+    const payload={full_name:document.getElementById('newFullName').value.trim(),email:document.getElementById('newEmail').value.trim(),role:roleSelect.value,department:departmentSelect.value,password:document.getElementById('newPassword').value};
+    try{
+        const r=await fetch('/api/auth/admin-create-user',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+        const d=await r.json();if(!r.ok)throw new Error(d.message||'Unable to create account.');
+        createMessage.textContent=d.message+' The account is now listed below.';createMessage.style.color='#167447';e.target.reset();await loadAccounts();await loadDepartments();
+    }catch(err){createMessage.textContent=err.message;createMessage.style.color='#b42318';}
+    finally{button.disabled=false;}
+});
+searchInput.addEventListener('keydown',e=>{if(e.key==='Enter')loadAccounts();});
+roleSelect.addEventListener('change',()=>{const hr=roleSelect.value==='hr';renderDepartmentOptions();document.getElementById('newDepartment').required=true;document.querySelector('.role-note').textContent=hr?'HR Staff accounts are managed separately and may be assigned to the HR department.':'One active Department Head can be assigned to each department. Departments with an assigned head are disabled above.';});
+checkAdmin().then(ok=>{if(ok)Promise.all([loadDepartments(),loadAccounts()]).catch(e=>{createMessage.textContent=e.message;createMessage.style.color='#b42318';});});
+</script>
+</body>
+</html>

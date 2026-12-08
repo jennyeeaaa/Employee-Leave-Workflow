@@ -1,0 +1,617 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Master List</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="tailwind.css">
+
+    <style>
+        body {
+            margin: 0;
+            padding: 30px;
+            background: #f4f6f9;
+            font-family: Arial, sans-serif;
+        }
+
+        .page-container {
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 25px;
+        }
+
+        .top-bar h1 {
+            margin: 0;
+            color: #243247;
+        }
+
+        .panel {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+
+        .panel h2 {
+            margin-top: 0;
+            color: #243247;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .form-group label {
+            font-weight: bold;
+            color: #374151;
+        }
+
+        .form-group input,
+        .form-group select,
+        .search-input {
+            padding: 11px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 14px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        button {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .primary-btn {
+            background: #2563eb;
+            color: white;
+        }
+
+        .secondary-btn {
+            background: #64748b;
+            color: white;
+        }
+
+        .edit-btn {
+            background: #e0edff;
+            color: #1d4ed8;
+        }
+
+        .back-btn {
+            background: #374151;
+            color: white;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .search-input {
+            max-width: 400px;
+            margin-bottom: 15px;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 750px;
+        }
+
+        th, td {
+            padding: 13px;
+            border-bottom: 1px solid #e5e7eb;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        th {
+            background: #f8fafc;
+            color: #374151;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .active {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .inactive {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .has-account {
+            color: #15803d;
+            font-weight: bold;
+        }
+
+        .no-account {
+            color: #b45309;
+            font-weight: bold;
+        }
+
+        #message {
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        .empty-message {
+            text-align: center;
+            padding: 25px;
+            color: #64748b;
+        }
+
+        @media (max-width: 650px) {
+            body {
+                padding: 15px;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="page-container">
+
+    <div class="top-bar">
+        <div>
+            <h1>Employee Master List</h1>
+            <p>Manage employee information and account status.</p>
+        </div>
+
+        <button class="back-btn"
+            onclick="window.location.href='admin-dashboard.html'">
+            Back to Dashboard
+        </button>
+    </div>
+
+    <!-- ADD / EDIT FORM -->
+    <div class="panel">
+        <h2 id="formTitle">Add New Employee</h2>
+
+        <div class="form-group" style="margin-bottom:18px">
+            <label for="employeeExcel">Upload Employee Master List (.xlsx)</label>
+            <input type="file" id="employeeExcel" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+            <button type="button" id="uploadExcelButton">Upload Excel File</button>
+            <small>Required columns: employee_number, full_name, email, department. Optional: status. Departments must already exist in Department Management.</small>
+            <p id="uploadMessage" class="auth-message"></p>
+        </div>
+
+        <form id="employeeForm">
+
+            <div class="form-grid">
+
+                <div class="form-group">
+                    <label for="employee_number">Employee Number</label>
+                    <input type="text" id="employee_number"
+                        placeholder="Example: EMP-001" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="full_name">Full Name</label>
+                    <input type="text" id="full_name"
+                        placeholder="Enter full name" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <input type="email" id="email"
+                        placeholder="Enter email address" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="department">Department</label>
+                    <select id="department" required><option value="">Select Department</option></select>
+                </div>
+
+                <div class="form-group">
+                    <label for="status">Employment Status</label>
+                    <select id="status" required>
+                        <option value="Active">Active</option>
+                        <option value="Inactive">Inactive</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="primary-btn" id="saveButton">
+                    Add Employee
+                </button>
+
+                <button type="button" class="secondary-btn"
+                    id="cancelButton" hidden>
+                    Cancel
+                </button>
+            </div>
+
+        </form>
+
+        <p id="message"></p>
+    </div>
+
+    <!-- EMPLOYEE TABLE -->
+    <div class="panel">
+
+        <h2>Employee Records</h2>
+
+        <input type="search"
+            id="searchInput"
+            class="search-input"
+            placeholder="Search employee number, name, email, or department...">
+
+        <div class="table-wrapper">
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Employee No.</th>
+                        <th>Full Name</th>
+                        <th>Email</th>
+                        <th>Department</th>
+                        <th>Status</th>
+                        <th>Account</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody id="employeeTable">
+                    <tr>
+                        <td colspan="7" class="empty-message">
+                            Loading employees...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+        </div>
+
+        <p id="totalEmployees">Total Employees: 0</p>
+
+    </div>
+
+</div>
+
+<script>
+    const employeeForm = document.getElementById('employeeForm');
+    const employeeTable = document.getElementById('employeeTable');
+    const message = document.getElementById('message');
+    const searchInput = document.getElementById('searchInput');
+
+    let editingEmployeeId = null;
+    let employees = [];
+
+    // CHECK ADMIN SESSION
+    async function checkAdmin() {
+        try {
+            const response = await fetch('/api/auth/admin-me');
+
+            if (!response.ok) {
+                window.location.href = 'admin-login.html';
+                return false;
+            }
+
+            return true;
+
+        } catch (error) {
+            window.location.href = 'admin-login.html';
+            return false;
+        }
+    }
+
+    // LOAD EMPLOYEES
+    async function loadEmployees(search = '') {
+        employeeTable.innerHTML = `
+            <tr>
+                <td colspan="7" class="empty-message">
+                    Loading employees...
+                </td>
+            </tr>
+        `;
+
+        try {
+            const response = await fetch(
+                '/api/employees?search=' + encodeURIComponent(search)
+            );
+
+            if (response.status === 401) {
+                window.location.href = 'admin-login.html';
+                return;
+            }
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || 'Unable to load employees.');
+            }
+
+            employees = data.employees || [];
+
+            displayEmployees(employees);
+
+            document.getElementById('totalEmployees').textContent =
+                'Total Employees: ' + (data.total ?? employees.length);
+
+        } catch (error) {
+            employeeTable.innerHTML = `
+                <tr>
+                    <td colspan="7" class="empty-message">
+                        ${escapeHTML(error.message)}
+                    </td>
+                </tr>
+            `;
+        }
+    }
+
+    // DISPLAY EMPLOYEES
+    function displayEmployees(employeeList) {
+        employeeTable.innerHTML = '';
+
+        if (employeeList.length === 0) {
+            employeeTable.innerHTML = `
+                <tr>
+                    <td colspan="7" class="empty-message">
+                        No employee records found.
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        employeeList.forEach(employee => {
+            const row = document.createElement('tr');
+
+            const statusClass =
+                employee.status === 'Active' ? 'active' : 'inactive';
+
+            const accountStatus =
+                employee.account_status || 'No Account';
+
+            const accountClass =
+                accountStatus === 'Has Account'
+                    ? 'has-account'
+                    : 'no-account';
+
+            row.innerHTML = `
+                <td>${escapeHTML(employee.employee_number)}</td>
+                <td>${escapeHTML(employee.full_name)}</td>
+                <td>${escapeHTML(employee.email)}</td>
+                <td>${escapeHTML(employee.department)}</td>
+                <td>
+                    <span class="status ${statusClass}">
+                        ${escapeHTML(employee.status)}
+                    </span>
+                </td>
+                <td>
+                    <span class="${accountClass}">
+                        ${escapeHTML(accountStatus)}
+                    </span>
+                </td>
+                <td>
+                    <button class="edit-btn" data-edit-id="${Number(employee.id)}">
+                        Edit
+                    </button>
+                </td>
+            `;
+
+            employeeTable.appendChild(row);
+        });
+    }
+
+    // ESCAPE TEXT FOR SAFE DISPLAY
+    function escapeHTML(value) {
+        return String(value ?? '').replace(/[&<>"']/g, character => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        })[character]);
+    }
+
+    // ADD OR UPDATE EMPLOYEE
+    employeeForm.addEventListener('submit', async function(event) {
+        event.preventDefault();
+
+        const employeeData = {
+            employee_number: document.getElementById('employee_number').value.trim(),
+            full_name: document.getElementById('full_name').value.trim(),
+            email: document.getElementById('email').value.trim(),
+            department: document.getElementById('department').value.trim(),
+            status: document.getElementById('status').value
+        };
+
+        const url = editingEmployeeId
+            ? `/api/employees/${editingEmployeeId}`
+            : '/api/employees';
+
+        const method = editingEmployeeId ? 'PUT' : 'POST';
+
+        try {
+            const response = await fetch(url, {
+                method,
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(employeeData)
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || 'Unable to save employee.');
+            }
+
+            message.style.color = 'green';
+            message.textContent = data.message;
+
+            resetForm();
+            await loadEmployees(searchInput.value.trim());
+
+        } catch (error) {
+            message.style.color = 'red';
+            message.textContent = error.message;
+        }
+    });
+
+    // EDIT EMPLOYEE
+    employeeTable.addEventListener('click', function(event) {
+        const button = event.target.closest('[data-edit-id]');
+
+        if (!button) return;
+
+        const employeeId = Number(button.dataset.editId);
+
+        const employee = employees.find(item =>
+            Number(item.id) === employeeId
+        );
+
+        if (!employee) return;
+
+        editingEmployeeId = employee.id;
+
+        document.getElementById('employee_number').value =
+            employee.employee_number;
+
+        document.getElementById('full_name').value =
+            employee.full_name;
+
+        document.getElementById('email').value =
+            employee.email;
+
+        document.getElementById('department').value =
+            employee.department;
+
+        document.getElementById('status').value =
+            employee.status;
+
+        document.getElementById('formTitle').textContent =
+            'Edit Employee Information';
+
+        document.getElementById('saveButton').textContent =
+            'Update Employee';
+
+        document.getElementById('cancelButton').hidden = false;
+
+        message.textContent = '';
+
+        window.scrollTo({
+            top: 0,
+            behavior: 'smooth'
+        });
+    });
+
+    // CANCEL EDITING
+    document.getElementById('cancelButton').addEventListener('click', resetForm);
+
+    function resetForm() {
+        employeeForm.reset();
+
+        editingEmployeeId = null;
+
+        document.getElementById('formTitle').textContent =
+            'Add New Employee';
+
+        document.getElementById('saveButton').textContent =
+            'Add Employee';
+
+        document.getElementById('cancelButton').hidden = true;
+    }
+
+    // SEARCH EMPLOYEES
+    let searchTimer;
+
+    searchInput.addEventListener('input', function() {
+        clearTimeout(searchTimer);
+
+        searchTimer = setTimeout(() => {
+            loadEmployees(searchInput.value.trim());
+        }, 300);
+    });
+
+    async function loadDepartments() {
+        const response = await fetch('/api/departments');
+        if (!response.ok) return;
+        const data = await response.json();
+        const select = document.getElementById('department');
+        select.innerHTML = '<option value="">Select Department</option>' +
+            data.departments.filter(d => d.status === 'Active')
+                .map(d => `<option value="${escapeHTML(d.name)}">${escapeHTML(d.name)}</option>`).join('');
+    }
+
+    document.getElementById('uploadExcelButton').addEventListener('click', async () => {
+        const file = document.getElementById('employeeExcel').files[0];
+        const uploadMessage = document.getElementById('uploadMessage');
+        if (!file) { uploadMessage.textContent = 'Please choose an .xlsx file.'; return; }
+        if (!file.name.toLowerCase().endsWith('.xlsx')) { uploadMessage.textContent = 'Please upload an Excel .xlsx file.'; return; }
+        const button = document.getElementById('uploadExcelButton');
+        button.disabled = true; uploadMessage.textContent = 'Uploading...';
+        try {
+            const response = await fetch('/api/employees/import-xlsx', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' },
+                body: file
+            });
+            const data = await response.json();
+            uploadMessage.style.color = response.ok ? 'green' : 'red';
+            uploadMessage.textContent = data.message || 'Upload finished.';
+            if (data.errors?.length) uploadMessage.textContent += ' ' + data.errors.join(' ');
+            if (response.ok) { document.getElementById('employeeExcel').value = ''; await loadEmployees(searchInput.value.trim()); }
+        } catch (error) { uploadMessage.textContent = 'Unable to upload the Excel file.'; }
+        finally { button.disabled = false; }
+    });
+
+    // INITIALIZE PAGE
+    async function initializePage() {
+        const isAdmin = await checkAdmin();
+
+        if (isAdmin) {
+            await loadDepartments();
+            loadEmployees();
+        }
+    }
+
+    initializePage();
+</script>
+
+</body>
+</html>

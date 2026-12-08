@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HR Leave Credits Settings</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="tailwind.css">
+    <style>
+        .settings-page{width:94%;max-width:900px;margin:42px auto;padding:15px}
+        .settings-header{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:25px}
+        .settings-header h1{color:#1e293b;margin:0 0 8px;font-size:29px}
+        .settings-header p{color:#64748b;margin:0}
+        .settings-back{background:#1e3a5f;color:#fff;text-decoration:none;padding:11px 16px;border-radius:8px;font-weight:600;font-size:14px}
+        .settings-card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:25px;box-shadow:0 5px 20px rgba(15,23,42,.05)}
+        .policy-note{background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;padding:14px 16px;color:#475569;font-size:13px;line-height:1.6;margin-bottom:22px}
+        .credit-row{display:grid;grid-template-columns:1fr 160px;align-items:center;gap:20px;padding:17px 0;border-bottom:1px solid #e2e8f0}
+        .credit-row:last-of-type{border-bottom:0}
+        .credit-row label{font-weight:650;color:#1e293b}
+        .credit-row input{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:7px;font-size:15px}
+        .credit-row small{display:block;color:#64748b;font-weight:400;margin-top:4px}
+        .settings-save{margin-top:22px;background:#1e3a5f;color:white;border:0;border-radius:7px;padding:12px 20px;font-weight:700;cursor:pointer}
+        .settings-save:hover{background:#142c49}
+        .settings-message{margin-top:16px;font-size:14px;font-weight:600}
+        .settings-message.success{color:#15803d}.settings-message.error{color:#b91c1c}
+        @media(max-width:600px){.settings-header{align-items:flex-start;flex-direction:column}.credit-row{grid-template-columns:1fr 110px}.settings-card{padding:17px}}
+    </style>
+</head>
+<body class="dashboard-page">
+    <main class="settings-page">
+        <header class="settings-header">
+            <div>
+                <p style="color:#64748b;font-size:12px;font-weight:700;letter-spacing:1.4px;margin:0 0 8px">HUMAN RESOURCES</p>
+                <h1>HR Leave Credits Settings</h1>
+                <p>Manage the annual leave credits available to employees.</p>
+            </div>
+            <a class="settings-back" href="dashboard.html">← Back to Dashboard</a>
+        </header>
+        <section class="settings-card">
+            <div class="policy-note"><strong>Illustrative Company Policy — Not a Universal Legal Entitlement.</strong><br>These are sample annual credits for this project. HR may update the number of days for each leave type. Existing used days and leave history will be preserved when settings are saved.</div>
+            <form id="settingsForm">
+                <div id="creditFields"><p>Loading leave credit settings...</p></div>
+                <button class="settings-save" type="submit" id="saveButton">Save Leave Credits</button>
+                <p id="message" class="settings-message" role="status"></p>
+            </form>
+        </section>
+    </main>
+    <script>
+        const fields = document.getElementById('creditFields');
+        const message = document.getElementById('message');
+        let currentSettings = [];
+
+        async function loadSettings() {
+            try {
+                const me = await fetch('/api/auth/me');
+                if (!me.ok) { window.location.href = 'login.html'; return; }
+                const userData = await me.json();
+                if (userData.user.role !== 'hr') {
+                    document.body.innerHTML = '<main style="max-width:650px;margin:80px auto;padding:25px;font-family:Arial"><h2>Access denied</h2><p>This page is available to HR staff only.</p><a href="dashboard.html">Back to Dashboard</a></main>';
+                    return;
+                }
+                const response = await fetch('/api/leaves/leave-credit-settings');
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.message || 'Unable to load settings.');
+                currentSettings = data.settings;
+                fields.innerHTML = currentSettings.map(item => `
+                    <div class="credit-row">
+                        <div><label for="credit-${item.leave_type_id}">${item.leave_type}</label><small>Annual leave credits</small></div>
+                        <div><input id="credit-${item.leave_type_id}" type="number" min="0" max="365" step="1" required value="${item.annual_days}" aria-label="${item.leave_type} annual credits in days"></div>
+                    </div>
+                `).join('');
+            } catch (error) {
+                fields.innerHTML = '<p>Unable to load leave credit settings.</p>';
+                showMessage(error.message, true);
+            }
+        }
+
+        function showMessage(text, isError) {
+            message.textContent = text;
+            message.className = 'settings-message ' + (isError ? 'error' : 'success');
+        }
+
+        document.getElementById('settingsForm').addEventListener('submit', async event => {
+            event.preventDefault();
+            const settings = currentSettings.map(item => ({
+                leave_type_id: item.leave_type_id,
+                annual_days: Number(document.getElementById(`credit-${item.leave_type_id}`).value)
+            }));
+            if (settings.some(item => !Number.isInteger(item.annual_days) || item.annual_days < 0 || item.annual_days > 365)) {
+                showMessage('Enter whole numbers from 0 to 365 days.', true);
+                return;
+            }
+            const button = document.getElementById('saveButton');
+            button.disabled = true;
+            button.textContent = 'Saving...';
+            try {
+                const response = await fetch('/api/leaves/leave-credit-settings', {
+                    method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify({settings})
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.message || 'Unable to save settings.');
+                showMessage(data.message, false);
+                currentSettings = currentSettings.map(item => ({...item, annual_days: settings.find(s => s.leave_type_id === item.leave_type_id).annual_days}));
+            } catch (error) {
+                showMessage(error.message, true);
+            } finally {
+                button.disabled = false;
+                button.textContent = 'Save Leave Credits';
+            }
+        });
+        loadSettings();
+    </script>
+</body>
+</html>

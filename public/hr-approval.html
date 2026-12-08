@@ -1,0 +1,194 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HR Final Approval | Employee Leave System</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="tailwind.css">
+</head>
+<body class="dashboard-page">
+
+    <main class="hr-approval-page">
+        <header class="hr-approval-header">
+            <div>
+                <p class="hr-page-label">LEAVE MANAGEMENT</p>
+                <h1>HR Final Approval</h1>
+                <p>Review and finalize employee leave requests.</p>
+            </div>
+
+            <a href="dashboard.html" class="hr-back-link">
+                ← Back to Dashboard
+            </a>
+        </header>
+
+        <section class="hr-approval-card">
+            <div class="hr-card-heading">
+                <div>
+                    <h2>Pending Leave Requests</h2>
+                    <p>Review requests approved by the Department Head.</p>
+                </div>
+                <span class="hr-status-label">For Final Review</span>
+            </div>
+
+            <div class="hr-table-wrapper">
+                <table class="hr-approval-table">
+                    <thead>
+                        <tr>
+                            <th>Employee</th>
+                            <th>Department</th>
+                            <th>Leave Type</th>
+                            <th>Start Date</th>
+                            <th>End Date</th>
+                            <th>Total Days</th>
+                            <th>Reason</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="requestsTable">
+                        <tr>
+                            <td colspan="8" class="hr-empty-state">
+                                Loading requests...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <p id="message" class="hr-approval-message"></p>
+        </section>
+    </main>
+
+    <script>
+        async function loadRequests() {
+            const table = document.getElementById('requestsTable');
+
+            table.innerHTML = `
+                <tr>
+                    <td colspan="8" class="hr-empty-state">
+                        Loading requests...
+                    </td>
+                </tr>
+            `;
+
+            try {
+                const response = await fetch('/api/leaves/pending-hr');
+                const data = await response.json();
+
+                if (!response.ok) {
+                    table.innerHTML = `
+                        <tr>
+                            <td colspan="8" class="hr-empty-state">
+                                Unable to load requests.
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+
+                if (!data.requests || data.requests.length === 0) {
+                    table.innerHTML = `
+                        <tr>
+                            <td colspan="8" class="hr-empty-state">
+                                No pending HR requests found.
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+
+                table.innerHTML = '';
+
+                data.requests.forEach(request => {
+                    const row = document.createElement('tr');
+
+                    [
+                        request.employee,
+                        request.department,
+                        request.leave_type,
+                        request.start_date,
+                        request.end_date,
+                        request.total_days,
+                        request.reason
+                    ].forEach(value => {
+                        const cell = document.createElement('td');
+                        cell.textContent = value ?? '-';
+                        row.appendChild(cell);
+                    });
+
+                    const actionCell = document.createElement('td');
+                    actionCell.className = 'hr-action-cell';
+
+                    const approveButton = document.createElement('button');
+                    approveButton.textContent = 'Approve';
+                    approveButton.className = 'hr-approve-button';
+                    approveButton.onclick = () =>
+                        reviewRequest(request.id, 'Approved');
+
+                    const rejectButton = document.createElement('button');
+                    rejectButton.textContent = 'Reject';
+                    rejectButton.className = 'hr-reject-button';
+                    rejectButton.onclick = () =>
+                        reviewRequest(request.id, 'Rejected');
+
+                    actionCell.appendChild(approveButton);
+                    actionCell.appendChild(rejectButton);
+
+                    row.appendChild(actionCell);
+                    table.appendChild(row);
+                });
+
+            } catch (error) {
+                table.innerHTML = `
+                    <tr>
+                        <td colspan="8" class="hr-empty-state">
+                            Something went wrong while loading requests.
+                        </td>
+                    </tr>
+                `;
+            }
+        }
+
+        async function reviewRequest(id, decision) {
+            const remarks = prompt('Enter remarks (optional):');
+
+            if (remarks === null) return;
+
+            const message = document.getElementById('message');
+
+            try {
+                const response = await fetch(
+                    `/api/leaves/${id}/hr-review`,
+                    {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ decision, remarks })
+                    }
+                );
+
+                const data = await response.json();
+
+                message.textContent = data.message || 'Request processed.';
+                message.className = response.ok
+                    ? 'hr-approval-message success'
+                    : 'hr-approval-message error';
+
+                if (response.ok) {
+                    loadRequests();
+                }
+
+            } catch (error) {
+                message.textContent = 'Unable to process HR approval.';
+                message.className = 'hr-approval-message error';
+            }
+        }
+
+        loadRequests();
+    </script>
+
+</body>
+</html>
