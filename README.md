@@ -1,4 +1,7 @@
-
+IV-BSIT C
+MANGUNAY, LIEZELLE P.
+FLORES, JENNY S.
+PRIDAS, JUBELLE KATE A.
 # Employee Leave Request and Approval Workflow
 
 ## Project Description
