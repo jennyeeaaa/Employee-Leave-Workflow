@@ -172,3 +172,4 @@ The System Admin dashboard now uses the same wider LeaveFlow dashboard layout as
 ## Project Status
 
 The project includes the main leave request and approval workflow, leave balance computation, leave history, approved leave calendar, balance and usage report, and in-app notifications. Run the automated tests with `npm test` after installing dependencies.
+README updated by Jubelle Kate A. Pridas
