@@ -1,0 +1,334 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Slop vs Engineered — LeaveFlow</title>
+
+<style>
+:root {
+    color-scheme: light dark;
+    --bg: #f5f7fb;
+    --card: #ffffff;
+    --ink: #172033;
+    --muted: #586579;
+    --line: #ccd5e2;
+    --accent: #4f46e5;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bg: #111827;
+        --card: #1f2937;
+        --ink: #f3f4f6;
+        --muted: #c4ccda;
+        --line: #475569;
+    }
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15px/1.6 system-ui, Segoe UI, sans-serif;
+}
+
+main {
+    max-width: 1200px;
+    margin: auto;
+    padding: 26px 16px 50px;
+}
+
+h1 {
+    font-size: clamp(1.7rem, 4vw, 2.5rem);
+}
+
+h2 {
+    margin-top: 30px;
+}
+
+h3 {
+    margin-top: 0;
+}
+
+.subtitle,
+.muted {
+    color: var(--muted);
+}
+
+.section {
+    margin-top: 35px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px;
+    min-width: 0;
+}
+
+.screenshot {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    margin-top: 12px;
+}
+
+.phone-image {
+    max-width: 350px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.caption {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 8px;
+}
+
+.before {
+    color: #dc2626;
+}
+
+.after {
+    color: #15803d;
+}
+
+.table-wrap {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 18px;
+    min-width: 650px;
+}
+
+td, th {
+    text-align: left;
+    padding: 11px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+}
+
+th {
+    background: var(--card);
+}
+
+a {
+    color: var(--accent);
+}
+
+footer {
+    margin-top: 35px;
+    padding-top: 15px;
+    border-top: 1px solid var(--line);
+}
+
+@media (max-width: 700px) {
+    .grid {
+        grid-template-columns: 1fr;
+    }
+
+    main {
+        padding: 18px 12px 35px;
+    }
+}
+</style>
+</head>
+
+<body>
+<main>
+
+<p class="muted">CS-24 · ELEC 3 Node.js</p>
+
+<h1>AI Slop vs. Engineered Leave Request</h1>
+
+<p class="subtitle">
+This comparison presents the differences between an intentionally
+unreviewed AI-generated draft and the engineered Employee Leave
+Request and Approval Workflow.
+</p>
+
+<!-- DESKTOP SCREENSHOTS -->
+<section class="section">
+<h2>Desktop Comparison</h2>
+
+<div class="grid">
+
+<article class="card">
+<h3 class="before">Before: AI Slop</h3>
+
+<img
+    class="screenshot"
+    src="/screenshots/leave-request-slop-desktop.png"
+    alt="AI Slop leave request page on desktop"
+>
+
+<p class="caption">
+Actual browser screenshot of the unreviewed AI Slop example.
+</p>
+</article>
+
+<article class="card">
+<h3 class="after">After: Engineered Version</h3>
+
+<img
+    class="screenshot"
+    src="/screenshots/leave-request-engineered-desktop.png"
+    alt="Engineered leave request page on desktop"
+>
+
+<p class="caption">
+Actual browser screenshot of the engineered leave request system.
+</p>
+</article>
+
+</div>
+</section>
+
+<!-- PHONE SCREENSHOTS -->
+<section class="section">
+<h2>Mobile Comparison</h2>
+
+<div class="grid">
+
+<article class="card">
+<h3 class="before">Before: AI Slop</h3>
+
+<img
+    class="screenshot phone-image"
+    src="/screenshots/leave-request-slop-phone.png"
+    alt="AI Slop leave request page on mobile"
+>
+
+<p class="caption">
+Actual mobile browser screenshot of the AI Slop example.
+</p>
+</article>
+
+<article class="card">
+<h3 class="after">After: Engineered Version</h3>
+
+<img
+    class="screenshot phone-image"
+    src="/screenshots/leave-request-engineered-phone.png"
+    alt="Engineered leave request page on mobile"
+>
+
+<p class="caption">
+Actual mobile browser screenshot of the engineered system.
+</p>
+</article>
+
+</div>
+</section>
+
+<!-- ENGINEERING COMPARISON -->
+<section class="section">
+<h2>Engineering Comparison</h2>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Unreviewed Draft</th>
+<th>Engineered Version</th>
+</tr>
+</thead>
+
+<tbody>
+<tr>
+<td>Code Structure</td>
+<td>Single unstructured handler</td>
+<td>ES modules, routes, services, middleware and database modules</td>
+</tr>
+
+<tr>
+<td>Readability</td>
+<td>Minimal comments and unclear responsibilities</td>
+<td>Separated concerns and documented functions</td>
+</tr>
+
+<tr>
+<td>Validation</td>
+<td>Accepts missing or invalid values</td>
+<td>Client feedback and server-side validation</td>
+</tr>
+
+<tr>
+<td>Error Handling</td>
+<td>No useful error states</td>
+<td>Consistent JSON errors and friendly API failure responses</td>
+</tr>
+
+<tr>
+<td>Security</td>
+<td>No role or ownership checks</td>
+<td>Sessions, role checks, hashed passwords and environment secrets</td>
+</tr>
+
+<tr>
+<td>Accessibility</td>
+<td>Unlabeled controls</td>
+<td>Labels, semantic controls and focusable actions</td>
+</tr>
+
+<tr>
+<td>Responsiveness</td>
+<td>Fixed-width layout</td>
+<td>Responsive pages and layouts</td>
+</tr>
+
+<tr>
+<td>Performance</td>
+<td>Repeated uncached API requests</td>
+<td>24-hour holiday cache and bounded API timeout</td>
+</tr>
+
+<tr>
+<td>Tests</td>
+<td>Expected validation failures</td>
+<td>Node.js built-in tests for positive, negative, boundary and API cases</td>
+</tr>
+
+<tr>
+<td>Documentation</td>
+<td>No setup or API guide</td>
+<td>README, API documentation and architecture page</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<p class="muted">
+The AI Slop sample is stored separately in the ai-slop folder
+and is not imported into the live application.
+</p>
+
+<footer>
+<a href="/architecture.html">System Architecture</a>
+&nbsp;·&nbsp;
+<a href="/">Return to Login</a>
+</footer>
+
+</main>
+</body>
+</html>

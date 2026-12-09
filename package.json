@@ -1,37 +1,29 @@
-
 {
   "name": "employee-leave-workflow",
-  "version": "1.0.0",
-  "description": "Employee Leave Request and Approval Workflow",
-  "main": "server.js",
+  "version": "2.0.0",
+  "private": true,
+  "description": "CS-24 Employee Leave Request and Approval Workflow for ELEC 3 Node.js",
+  "type": "module",
+  "main": "src/server.js",
   "scripts": {
-    "start": "node server.js",
-    "test": "jest --runInBand",
+    "prestart": "npm install",
+    "start": "node src/server.js",
+    "dev": "node --watch --env-file=.env src/server.js",
+    "test": "node --test",
+    "test:slop": "node --test test/ai-slop-comparison.test.js",
+    "seed": "node scripts/seed.js",
+    "create-admin": "node scripts/create-admin.js",
     "build:css": "tailwindcss -i ./input.css -o ./public/tailwind.css",
     "watch:css": "tailwindcss -i ./input.css -o ./public/tailwind.css --watch"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs",
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "better-sqlite3": "^13.2.0",
-    "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "express-session": "^1.19.0"
   },
   "devDependencies": {
     "@tailwindcss/cli": "^4.3.5",
-    "jest": "^30.5.2",
-    "supertest": "^7.3.2",
     "tailwindcss": "^4.3.5"
-  },
-  "allowScripts": {
-    "better-sqlite3@13.2.0": true,
-    "@parcel/watcher@2.6.0": true
-  },
-  "jest": {
-    "setupFiles": ["<rootDir>/tests/setup.js"]
   }
 }

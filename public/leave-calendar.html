@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,37 +7,130 @@
     <title>Leave Calendar | LeaveFlow</title>
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="tailwind.css">
+
+    <style>
+        .calendar-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin: 18px 0;
+            font-size: 14px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .legend-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .holiday-color {
+            background: #dc2626;
+        }
+
+        .leave-color {
+            background: #7c3aed;
+        }
+
+        .calendar-holiday {
+            display: block;
+            margin-top: 5px;
+            padding: 4px;
+            border-radius: 5px;
+            background: #fee2e2;
+            color: #b91c1c;
+            font-size: 11px;
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+        .calendar-event {
+            display: block;
+            margin-top: 5px;
+            padding: 4px;
+            border-radius: 5px;
+            background: #ede9fe;
+            color: #6d28d9;
+            font-size: 11px;
+            overflow-wrap: anywhere;
+        }
+
+        .calendar-holiday-day {
+            border: 1px solid #fca5a5;
+            background: #fff7f7;
+        }
+    </style>
 </head>
+
 <body class="dashboard-page">
+
 <main class="new-feature-page">
+
     <header class="new-feature-header">
         <div>
             <p class="new-feature-eyebrow">LEAVE MANAGEMENT</p>
             <h1>Leave Calendar</h1>
-            <p>View approved employee leaves by date.</p>
+            <p>View approved employee leaves and Philippine public holidays.</p>
         </div>
-        <a href="dashboard.html" class="feature-back-link">← Dashboard</a>
+
+        <a href="dashboard.html" class="feature-back-link">
+            ← Dashboard
+        </a>
     </header>
 
     <section class="feature-panel">
+
         <div class="calendar-toolbar">
-            <button type="button" id="previousMonth" class="calendar-nav-button">←</button>
+            <button type="button" id="previousMonth"
+                class="calendar-nav-button">←</button>
+
             <h2 id="monthTitle">Loading month...</h2>
-            <button type="button" id="nextMonth" class="calendar-nav-button">→</button>
+
+            <button type="button" id="nextMonth"
+                class="calendar-nav-button">→</button>
         </div>
+
+        <div class="calendar-legend">
+            <div class="legend-item">
+                <span class="legend-color holiday-color"></span>
+                Philippine Holiday
+            </div>
+
+            <div class="legend-item">
+                <span class="legend-color leave-color"></span>
+                Approved Leave
+            </div>
+        </div>
+
         <div class="calendar-weekdays">
-            <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div>
-            <div>Thu</div><div>Fri</div><div>Sat</div>
+            <div>Sun</div>
+            <div>Mon</div>
+            <div>Tue</div>
+            <div>Wed</div>
+            <div>Thu</div>
+            <div>Fri</div>
+            <div>Sat</div>
         </div>
+
         <div id="calendarGrid" class="calendar-grid">
-            <p class="feature-loading">Loading approved leaves...</p>
+            <p class="feature-loading">Loading calendar...</p>
         </div>
+
         <p id="calendarMessage" class="feature-message"></p>
+
     </section>
 </main>
+
 <script>
     let displayedMonth = new Date();
     let leaveEvents = [];
+    let holidays = [];
+    let holidayLoadFailed = false;
 
     function dateKey(date) {
         return date.getFullYear() + '-' +
@@ -44,16 +138,51 @@
             String(date.getDate()).padStart(2, '0');
     }
 
+    async function loadHolidays(year) {
+        try {
+            const response = await fetch(
+                '/api/holidays?year=' + year
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    data.message || 'Unable to load holidays.'
+                );
+            }
+
+            holidays = data.holidays || [];
+            holidayLoadFailed = false;
+
+        } catch (error) {
+            console.error('Holiday loading error:', error);
+            holidays = [];
+            holidayLoadFailed = true;
+        }
+    }
+
     function renderCalendar() {
         const year = displayedMonth.getFullYear();
         const month = displayedMonth.getMonth();
+
         document.getElementById('monthTitle').textContent =
-            displayedMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+            displayedMonth.toLocaleDateString(undefined, {
+                month: 'long',
+                year: 'numeric'
+            });
 
         const firstDay = new Date(year, month, 1).getDay();
         const daysInMonth = new Date(year, month + 1, 0).getDate();
+
         const grid = document.getElementById('calendarGrid');
         grid.innerHTML = '';
+
+        const holidayMap = new Map();
+
+        holidays.forEach(holiday => {
+            holidayMap.set(holiday.date, holiday.name);
+        });
 
         for (let blank = 0; blank < firstDay; blank++) {
             const empty = document.createElement('div');
@@ -64,60 +193,142 @@
         for (let day = 1; day <= daysInMonth; day++) {
             const cell = document.createElement('div');
             cell.className = 'calendar-day';
+
             const date = new Date(year, month, day);
             const key = dateKey(date);
 
             const number = document.createElement('strong');
             number.className = 'calendar-day-number';
             number.textContent = day;
+
             cell.appendChild(number);
 
-            leaveEvents.filter(event => event.start_date <= key && event.end_date >= key)
+            const holidayName = holidayMap.get(key);
+
+            if (holidayName) {
+                cell.classList.add('calendar-holiday-day');
+
+                const holidayItem = document.createElement('div');
+                holidayItem.className = 'calendar-holiday';
+                holidayItem.textContent = holidayName;
+                holidayItem.title = holidayName;
+
+                cell.appendChild(holidayItem);
+            }
+
+            leaveEvents
+                .filter(event =>
+                    event.start_date <= key &&
+                    event.end_date >= key
+                )
                 .forEach(event => {
                     const item = document.createElement('div');
+
                     item.className = 'calendar-event';
-                    item.textContent = event.full_name + ' · ' + event.leave_type;
-                    item.title = event.full_name + ' (' + event.leave_type + ')';
+
+                    item.textContent =
+                        event.full_name + ' · ' + event.leave_type;
+
+                    item.title =
+                        event.full_name + ' (' + event.leave_type + ')';
+
                     cell.appendChild(item);
                 });
 
             grid.appendChild(cell);
+        }
+
+        const message = document.getElementById('calendarMessage');
+
+        if (holidayLoadFailed) {
+            message.textContent =
+                'Approved leaves are displayed, but Philippine holidays could not be loaded.';
+        } else if (leaveEvents.length && holidays.length) {
+            message.textContent =
+                'Showing approved leave schedules and Philippine public holidays.';
+        } else if (holidays.length) {
+            message.textContent =
+                'Showing Philippine public holidays. No approved leaves for this month.';
+        } else if (leaveEvents.length) {
+            message.textContent =
+                'Showing approved leave schedules. No holidays found for this month.';
+        } else {
+            message.textContent =
+                'No approved leaves or public holidays for this month.';
         }
     }
 
     async function loadCalendar() {
         const year = displayedMonth.getFullYear();
         const month = displayedMonth.getMonth();
+
         const start = dateKey(new Date(year, month, 1));
         const end = dateKey(new Date(year, month + 1, 0));
+
         const grid = document.getElementById('calendarGrid');
 
+        grid.innerHTML =
+            '<p class="feature-loading">Loading calendar...</p>';
+
+        const leavePromise = fetch(
+            '/api/leaves/calendar?start=' + start + '&end=' + end
+        );
+
+        const holidayPromise = loadHolidays(year);
+
         try {
-            const response = await fetch('/api/leaves/calendar?start=' + start + '&end=' + end);
-            const data = await response.json();
-            if (!response.ok) {
-                document.getElementById('calendarMessage').textContent =
-                    data.message || 'Unable to load the calendar.';
-                return;
+            const [leaveResponse] = await Promise.all([
+                leavePromise,
+                holidayPromise
+            ]);
+
+            const data = await leaveResponse.json();
+
+            if (!leaveResponse.ok) {
+                throw new Error(
+                    data.message || 'Unable to load the calendar.'
+                );
             }
+
             leaveEvents = data.events || [];
+
             renderCalendar();
-            document.getElementById('calendarMessage').textContent =
-                leaveEvents.length ? 'Showing approved leave schedules.' : 'No approved leaves for this month.';
+
         } catch (error) {
-            grid.innerHTML = '<p class="feature-loading">Unable to load calendar.</p>';
+            console.error('Calendar loading error:', error);
+
+            grid.innerHTML =
+                '<p class="feature-loading">Unable to load calendar.</p>';
+
+            document.getElementById('calendarMessage').textContent =
+                error.message || 'Unable to load calendar.';
         }
     }
 
-    document.getElementById('previousMonth').addEventListener('click', () => {
-        displayedMonth = new Date(displayedMonth.getFullYear(), displayedMonth.getMonth() - 1, 1);
-        loadCalendar();
-    });
-    document.getElementById('nextMonth').addEventListener('click', () => {
-        displayedMonth = new Date(displayedMonth.getFullYear(), displayedMonth.getMonth() + 1, 1);
-        loadCalendar();
-    });
+    document.getElementById('previousMonth')
+        .addEventListener('click', () => {
+            displayedMonth = new Date(
+                displayedMonth.getFullYear(),
+                displayedMonth.getMonth() - 1,
+                1
+            );
+
+            loadCalendar();
+        });
+
+    document.getElementById('nextMonth')
+        .addEventListener('click', () => {
+            displayedMonth = new Date(
+                displayedMonth.getFullYear(),
+                displayedMonth.getMonth() + 1,
+                1
+            );
+
+            loadCalendar();
+        });
+
     loadCalendar();
 </script>
+
 </body>
 </html>
