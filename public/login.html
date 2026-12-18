@@ -91,15 +91,10 @@
                     message.style.color = 'green';
                     message.textContent = data.message || 'Login successful!';
 
-                    if (data.accountType === 'admin' || data.admin) {
-                        window.location.href = '/admin-dashboard.html';
-                    } else {
-                        const role = data.user && data.user.role;
-                        // Department Head, HR Staff, and Employee share the role-aware user dashboard.
-                        window.location.href = role === 'employee' || role === 'department_head' || role === 'hr'
-                            ? '/dashboard.html'
-                            : '/login.html';
-                    }
+                    const role = data.user && data.user.role;
+                    window.location.href = ['employee', 'department_head', 'hr'].includes(role)
+                        ? '/dashboard.html'
+                        : '/login.html';
 
                 } else {
                     message.style.color = 'red';

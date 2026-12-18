@@ -5,12 +5,196 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Leave History | Employee Leave System</title>
+
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="tailwind.css">
+
+    <style>
+        .history-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .history-export-btn,
+        .signature-button {
+            border: 0;
+            border-radius: 9px;
+            padding: 11px 16px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .history-export-btn,
+        .signature-save-btn {
+            background: #5b21b6;
+            color: #fff;
+        }
+
+        .signature-clear-btn {
+            background: #e2e8f0;
+            color: #334155;
+        }
+
+        .signature-remove-btn {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .history-export-btn:disabled,
+        .signature-button:disabled {
+            opacity: .6;
+            cursor: not-allowed;
+        }
+
+        .history-signature {
+            margin-top: 34px;
+            padding: 20px;
+            border: 1px solid #d8dce7;
+            border-radius: 12px;
+            background: #fafaff;
+        }
+
+        .history-signature h3 {
+            margin: 0 0 12px;
+            color: #35205f;
+        }
+
+        .signature-note {
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        .signature-canvas-wrapper {
+            margin-top: 15px;
+            border: 2px dashed #a78bfa;
+            border-radius: 10px;
+            background: #fff;
+            overflow: hidden;
+        }
+
+        #signatureCanvas {
+            display: block;
+            width: 100%;
+            height: 180px;
+            cursor: crosshair;
+            touch-action: none;
+        }
+
+        .signature-controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+        }
+
+        #signatureMessage {
+            margin-top: 10px;
+            font-size: 13px;
+        }
+
+        .signature-preview {
+            margin-top: 22px;
+            padding-top: 16px;
+            border-top: 1px solid #d8dce7;
+        }
+
+        .signature-preview img {
+            display: block;
+            max-width: 100%;
+            width: 350px;
+            height: 110px;
+            object-fit: contain;
+            object-position: left center;
+            background: #fff;
+            border-bottom: 1px solid #64748b;
+        }
+
+        .signature-preview img[hidden] {
+            display: none;
+        }
+
+        .signature-date {
+            margin-top: 15px;
+        }
+
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 16mm;
+            }
+
+            body {
+                background: #fff !important;
+                color: #111 !important;
+            }
+
+            .history-page {
+                max-width: none !important;
+                padding: 0 !important;
+            }
+
+            .history-back-link,
+            .history-actions,
+            #message,
+            .signature-drawing-area,
+            #signatureMessage {
+                display: none !important;
+            }
+
+            .history-header {
+                margin-bottom: 18px !important;
+            }
+
+            .history-card {
+                box-shadow: none !important;
+                border: 0 !important;
+                padding: 0 !important;
+            }
+
+            .history-table-wrapper {
+                overflow: visible !important;
+            }
+
+            .history-table {
+                width: 100% !important;
+                border-collapse: collapse !important;
+                font-size: 10pt !important;
+            }
+
+            .history-table th,
+            .history-table td {
+                border: 1px solid #cbd5e1 !important;
+                padding: 7px !important;
+                color: #111 !important;
+            }
+
+            .history-signature {
+                break-inside: avoid;
+                border: 1px solid #94a3b8 !important;
+                background: #fff !important;
+                margin-top: 28px !important;
+            }
+
+            .history-status-badge {
+                border: 1px solid #999 !important;
+                color: #111 !important;
+                background: #fff !important;
+            }
+
+            .signature-preview img {
+                print-color-adjust: exact;
+                -webkit-print-color-adjust: exact;
+            }
+        }
+    </style>
 </head>
+
 <body class="dashboard-page">
 
     <main class="history-page">
+
         <header class="history-header">
             <div>
                 <p class="history-label">LEAVE MANAGEMENT</p>
@@ -18,12 +202,24 @@
                 <p>View and track the status of your leave requests.</p>
             </div>
 
-            <a href="dashboard.html" class="history-back-link">
-                ← Back to Dashboard
-            </a>
+            <div class="history-actions">
+                <button
+                    id="exportButton"
+                    class="history-export-btn"
+                    type="button"
+                    disabled
+                >
+                    Export / Save as PDF
+                </button>
+
+                <a href="dashboard.html" class="history-back-link">
+                    ← Back to Dashboard
+                </a>
+            </div>
         </header>
 
         <section class="history-card">
+
             <div class="history-card-heading">
                 <div>
                     <h2>My Leave Requests</h2>
@@ -56,28 +252,418 @@
                 </table>
             </div>
 
-            <p id="message" class="history-message"></p>
+            <p id="message" class="history-message" role="status"></p>
+
+            <section class="history-signature" aria-label="Employee signature">
+
+                <h3>Employee E-Signature</h3>
+
+                <p class="signature-note">
+                    Please draw your own signature in the area below.
+                    Save it before exporting your leave history.
+                </p>
+
+                <div class="signature-drawing-area">
+
+                    <div class="signature-canvas-wrapper">
+                        <canvas
+                            id="signatureCanvas"
+                            aria-label="Draw your signature here"
+                        ></canvas>
+                    </div>
+
+                    <div class="signature-controls">
+
+                        <button
+                            id="clearDrawingButton"
+                            class="signature-button signature-clear-btn"
+                            type="button"
+                        >
+                            Clear Drawing
+                        </button>
+
+                        <button
+                            id="saveSignatureButton"
+                            class="signature-button signature-save-btn"
+                            type="button"
+                            disabled
+                        >
+                            Save Signature
+                        </button>
+
+                        <button
+                            id="removeSignatureButton"
+                            class="signature-button signature-remove-btn"
+                            type="button"
+                            disabled
+                        >
+                            Remove Saved Signature
+                        </button>
+
+                    </div>
+
+                    <p id="signatureMessage" role="status" aria-live="polite">
+                        Loading signature...
+                    </p>
+
+                </div>
+
+                <div class="signature-preview">
+
+                    <h4>Saved Employee Signature</h4>
+
+                    <img
+                        id="savedSignatureImage"
+                        alt="Employee's saved handwritten signature"
+                        hidden
+                    >
+
+                    <p id="noSignatureText" class="signature-note">
+                        No signature has been saved yet.
+                    </p>
+
+                    <p id="signatureName"></p>
+                    <p id="signatureEmail"></p>
+
+                    <p class="signature-date">
+                        <strong>Signature Last Updated:</strong>
+                        <span id="signatureUpdatedAt">Not yet saved</span>
+                    </p>
+
+                    <p class="signature-note">
+                        This is an employee-drawn electronic signature
+                        saved under the employee's account. It is not a
+                        cryptographic certificate or a legally verified
+                        digital signature.
+                    </p>
+
+                    <p class="signature-date">
+                        <strong>Report Generated:</strong>
+                        <span id="signatureDate">Not yet generated</span>
+                    </p>
+
+                </div>
+
+            </section>
+
         </section>
+
     </main>
 
     <script>
+        let currentUser = null;
+        let hasSavedSignature = false;
+        let hasDrawnSignature = false;
+        let isDrawing = false;
+        let savedSignatureUpdatedAt = null;
+
+        const canvas = document.getElementById('signatureCanvas');
+        const context = canvas.getContext('2d');
+
+        const clearDrawingButton =
+            document.getElementById('clearDrawingButton');
+
+        const saveSignatureButton =
+            document.getElementById('saveSignatureButton');
+
+        const removeSignatureButton =
+            document.getElementById('removeSignatureButton');
+
+        const exportButton =
+            document.getElementById('exportButton');
+
+        const signatureMessage =
+            document.getElementById('signatureMessage');
+
+        const savedSignatureImage =
+            document.getElementById('savedSignatureImage');
+
+        const noSignatureText =
+            document.getElementById('noSignatureText');
+
+        // Prepare a high-resolution canvas for mouse and touch input.
+        function resizeCanvas() {
+            const rect = canvas.getBoundingClientRect();
+            const pixelRatio = window.devicePixelRatio || 1;
+
+            canvas.width = Math.round(rect.width * pixelRatio);
+            canvas.height = Math.round(rect.height * pixelRatio);
+
+            context.setTransform(
+                pixelRatio,
+                0,
+                0,
+                pixelRatio,
+                0,
+                0
+            );
+
+            context.lineWidth = 2.5;
+            context.lineCap = 'round';
+            context.lineJoin = 'round';
+            context.strokeStyle = '#1e1b4b';
+        }
+
+        resizeCanvas();
+
+        // Get the pointer position relative to the canvas.
+        function getPointerPosition(event) {
+            const rect = canvas.getBoundingClientRect();
+
+            return {
+                x: event.clientX - rect.left,
+                y: event.clientY - rect.top
+            };
+        }
+
+        // Start drawing.
+        canvas.addEventListener('pointerdown', event => {
+            event.preventDefault();
+
+            isDrawing = true;
+            hasDrawnSignature = true;
+
+            canvas.setPointerCapture(event.pointerId);
+
+            const position = getPointerPosition(event);
+
+            context.beginPath();
+            context.moveTo(position.x, position.y);
+
+            saveSignatureButton.disabled = false;
+            signatureMessage.textContent =
+                'Signature drawing in progress.';
+        });
+
+        // Continue drawing.
+        canvas.addEventListener('pointermove', event => {
+            if (!isDrawing) return;
+
+            event.preventDefault();
+
+            const position = getPointerPosition(event);
+
+            context.lineTo(position.x, position.y);
+            context.stroke();
+        });
+
+        // Stop drawing.
+        function stopDrawing() {
+            if (!isDrawing) return;
+
+            isDrawing = false;
+            context.closePath();
+
+            signatureMessage.textContent =
+                'Signature ready. Click Save Signature to save it.';
+        }
+
+        canvas.addEventListener('pointerup', stopDrawing);
+        canvas.addEventListener('pointercancel', stopDrawing);
+        canvas.addEventListener('lostpointercapture', stopDrawing);
+
+        // Clear only the current drawing.
+        clearDrawingButton.addEventListener('click', () => {
+            context.clearRect(0, 0, canvas.width, canvas.height);
+
+            hasDrawnSignature = false;
+            saveSignatureButton.disabled = true;
+
+            signatureMessage.textContent =
+                'Drawing cleared. You can draw again.';
+        });
+
+        // Display a saved signature.
+        function displaySavedSignature(signature, updatedAt) {
+            if (signature) {
+                hasSavedSignature = true;
+
+                savedSignatureImage.src = signature;
+                savedSignatureImage.hidden = false;
+
+                noSignatureText.hidden = true;
+
+                removeSignatureButton.disabled = false;
+
+                savedSignatureUpdatedAt = updatedAt;
+
+                document.getElementById('signatureUpdatedAt')
+                    .textContent = updatedAt || 'Saved';
+
+                exportButton.disabled = false;
+            } else {
+                hasSavedSignature = false;
+
+                savedSignatureImage.removeAttribute('src');
+                savedSignatureImage.hidden = true;
+
+                noSignatureText.hidden = false;
+
+                removeSignatureButton.disabled = true;
+
+                savedSignatureUpdatedAt = null;
+
+                document.getElementById('signatureUpdatedAt')
+                    .textContent = 'Not yet saved';
+
+                exportButton.disabled = true;
+            }
+        }
+
+        // Load the employee's saved signature.
+        async function loadSignature() {
+            try {
+                const response = await fetch('/api/leaves/signature');
+                const data = await response.json();
+
+                if (!response.ok) {
+                    signatureMessage.textContent =
+                        data.message || 'Unable to load signature.';
+                    return;
+                }
+
+                displaySavedSignature(
+                    data.signature,
+                    data.updatedAt
+                );
+
+                signatureMessage.textContent = data.signature
+                    ? 'Your saved signature has been loaded.'
+                    : 'Please draw and save your signature.';
+
+            } catch (error) {
+                console.error('Signature loading error:', error);
+
+                signatureMessage.textContent =
+                    'Unable to load your saved signature.';
+            }
+        }
+
+        // Save the employee's newly drawn signature.
+        saveSignatureButton.addEventListener('click', async () => {
+            if (!hasDrawnSignature) {
+                signatureMessage.textContent =
+                    'Please draw your signature first.';
+                return;
+            }
+
+            if (!currentUser) return;
+
+            saveSignatureButton.disabled = true;
+
+            signatureMessage.textContent = 'Saving signature...';
+
+            try {
+                const signatureData = canvas.toDataURL('image/png');
+
+                const response = await fetch('/api/leaves/signature', {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        signatureData
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(
+                        data.message || 'Failed to save signature.'
+                    );
+                }
+
+                hasDrawnSignature = false;
+
+                await loadSignature();
+
+                signatureMessage.textContent =
+                    'Your signature has been saved successfully.';
+
+            } catch (error) {
+                console.error('Signature saving error:', error);
+
+                signatureMessage.textContent = error.message;
+
+                saveSignatureButton.disabled = false;
+            }
+        });
+
+        // Remove the saved signature from the employee's account.
+        removeSignatureButton.addEventListener('click', async () => {
+            if (!hasSavedSignature) return;
+
+            const confirmed = window.confirm(
+                'Are you sure you want to remove your saved signature?'
+            );
+
+            if (!confirmed) return;
+
+            removeSignatureButton.disabled = true;
+
+            signatureMessage.textContent = 'Removing saved signature...';
+
+            try {
+                const response = await fetch('/api/leaves/signature', {
+                    method: 'DELETE'
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(
+                        data.message || 'Failed to remove signature.'
+                    );
+                }
+
+                displaySavedSignature(null, null);
+
+                signatureMessage.textContent =
+                    'Your saved signature has been removed.';
+
+            } catch (error) {
+                console.error('Signature removal error:', error);
+
+                signatureMessage.textContent = error.message;
+
+                removeSignatureButton.disabled = false;
+            }
+        });
+
+        // Load leave history and employee information.
         async function loadHistory() {
             const table = document.getElementById('historyTable');
 
             try {
-                const response = await fetch('/api/leaves/history');
-                const data = await response.json();
+                const [historyResponse, userResponse] = await Promise.all([
+                    fetch('/api/leaves/history'),
+                    fetch('/api/auth/current-user')
+                ]);
 
-                if (!response.ok) {
+                const data = await historyResponse.json();
+                const userData = await userResponse.json();
+
+                if (!historyResponse.ok || !userResponse.ok) {
                     table.innerHTML = `
                         <tr>
                             <td colspan="6" class="history-empty">
-                                Unable to load history.
+                                Please log in to view your leave history.
                             </td>
                         </tr>
                     `;
+
+                    exportButton.disabled = true;
                     return;
                 }
+
+                currentUser = userData.user;
+
+                document.getElementById('signatureName').textContent =
+                    'Employee: ' + currentUser.full_name;
+
+                document.getElementById('signatureEmail').textContent =
+                    'Email: ' + currentUser.email;
 
                 if (!data.requests || data.requests.length === 0) {
                     table.innerHTML = `
@@ -87,51 +673,56 @@
                             </td>
                         </tr>
                     `;
-                    return;
+                } else {
+                    table.innerHTML = '';
+
+                    data.requests.forEach(request => {
+                        const row = document.createElement('tr');
+
+                        [
+                            request.leave_type,
+                            request.start_date,
+                            request.end_date,
+                            request.total_days,
+                            request.reason
+                        ].forEach(value => {
+                            const cell = document.createElement('td');
+
+                            cell.textContent = value ?? '-';
+
+                            row.appendChild(cell);
+                        });
+
+                        const statusCell = document.createElement('td');
+                        const statusBadge = document.createElement('span');
+
+                        const status = request.status || 'Pending';
+
+                        statusBadge.textContent = status;
+                        statusBadge.className = 'history-status-badge';
+
+                        const normalized = status.toLowerCase();
+
+                        statusBadge.classList.add(
+                            normalized === 'approved'
+                                ? 'approved'
+                                : normalized === 'rejected'
+                                    ? 'rejected'
+                                    : 'pending'
+                        );
+
+                        statusCell.appendChild(statusBadge);
+                        row.appendChild(statusCell);
+
+                        table.appendChild(row);
+                    });
                 }
 
-                table.innerHTML = '';
-
-                data.requests.forEach(request => {
-                    const row = document.createElement('tr');
-
-                    [
-                        request.leave_type,
-                        request.start_date,
-                        request.end_date,
-                        request.total_days,
-                        request.reason
-                    ].forEach(value => {
-                        const cell = document.createElement('td');
-                        cell.textContent = value ?? '-';
-                        row.appendChild(cell);
-                    });
-
-                    const statusCell = document.createElement('td');
-                    const statusBadge = document.createElement('span');
-
-                    const status = request.status || 'Pending';
-
-                    statusBadge.textContent = status;
-                    statusBadge.className = 'history-status-badge';
-
-                    const normalizedStatus = status.toLowerCase();
-
-                    if (normalizedStatus === 'approved') {
-                        statusBadge.classList.add('approved');
-                    } else if (normalizedStatus === 'rejected') {
-                        statusBadge.classList.add('rejected');
-                    } else {
-                        statusBadge.classList.add('pending');
-                    }
-
-                    statusCell.appendChild(statusBadge);
-                    row.appendChild(statusCell);
-
-                    table.appendChild(row);
-                });
+                await loadSignature();
 
             } catch (error) {
+                console.error('Leave history loading error:', error);
+
                 table.innerHTML = `
                     <tr>
                         <td colspan="6" class="history-empty">
@@ -139,8 +730,29 @@
                         </td>
                     </tr>
                 `;
+
+                exportButton.disabled = true;
             }
         }
+
+        // Export the report with the saved handwritten signature.
+        exportButton.addEventListener('click', () => {
+            if (!currentUser) return;
+
+            if (!hasSavedSignature) {
+                signatureMessage.textContent =
+                    'Please save your handwritten signature before exporting.';
+                return;
+            }
+
+            document.getElementById('signatureDate').textContent =
+                new Date().toLocaleString();
+
+            document.title =
+                `Leave-History-${currentUser.full_name.replace(/[^a-z0-9]+/gi, '-')}`;
+
+            window.print();
+        });
 
         loadHistory();
     </script>

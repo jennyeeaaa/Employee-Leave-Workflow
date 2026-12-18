@@ -12,7 +12,6 @@
     "test": "node --test",
     "test:slop": "node --test test/ai-slop-comparison.test.js",
     "seed": "node scripts/seed.js",
-    "create-admin": "node scripts/create-admin.js",
     "build:css": "tailwindcss -i ./input.css -o ./public/tailwind.css",
     "watch:css": "tailwindcss -i ./input.css -o ./public/tailwind.css --watch"
   },

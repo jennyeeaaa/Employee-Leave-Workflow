@@ -62,3 +62,21 @@ test('POST /api/leaves requires authentication', async () => {
     assert.equal(response.status, 401);
   });
 });
+
+
+test('System Admin authentication endpoints are no longer available', async () => {
+  await withServer(async (base) => {
+    const response = await nativeFetch(`${base}/api/auth/admin-login`, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: 'admin@example.test', password: 'not-a-real-password' })
+    });
+    assert.equal(response.status, 404);
+  });
+});
+
+test('GET /api/leaves/history requires a signed-in user', async () => {
+  await withServer(async (base) => {
+    const response = await nativeFetch(`${base}/api/leaves/history`);
+    assert.equal(response.status, 401);
+  });
+});

@@ -1,4 +1,3 @@
-
 import express from 'express';
 import db from '../db/db.js';
 import zlib from 'node:zlib';
@@ -451,6 +450,145 @@ router.get('/history', (req, res) => {
 
         res.status(500).json({
             message: 'Failed to retrieve leave history.'
+        });
+    }
+});
+
+// ==========================================
+// EMPLOYEE-DRAWN SIGNATURE API
+// ==========================================
+
+// Get the logged-in employee's saved signature.
+router.get('/signature', (req, res) => {
+    if (!req.session?.user) {
+        return res.status(401).json({
+            message: 'Please log in first.'
+        });
+    }
+
+    if (req.session.user.role !== 'employee') {
+        return res.status(403).json({
+            message: 'Only employees can access this signature.'
+        });
+    }
+
+    try {
+        const signature = db.prepare(`
+            SELECT signature_data, updated_at
+            FROM user_signatures
+            WHERE user_id = ?
+        `).get(req.session.user.id);
+
+        res.json({
+            signature: signature?.signature_data || null,
+            updatedAt: signature?.updated_at || null
+        });
+    } catch (error) {
+        console.error(error);
+
+        res.status(500).json({
+            message: 'Failed to retrieve signature.'
+        });
+    }
+});
+
+// Save or replace the logged-in employee's signature.
+router.put('/signature', (req, res) => {
+    if (!req.session?.user) {
+        return res.status(401).json({
+            message: 'Please log in first.'
+        });
+    }
+
+    if (req.session.user.role !== 'employee') {
+        return res.status(403).json({
+            message: 'Only employees can save a signature.'
+        });
+    }
+
+    const signatureData = req.body?.signatureData;
+
+    if (
+        typeof signatureData !== 'string' ||
+        signatureData.length > 90000 ||
+        !/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(signatureData)
+    ) {
+        return res.status(400).json({
+            message: 'Please provide a valid PNG signature.'
+        });
+    }
+
+    try {
+        const imageBuffer = Buffer.from(
+            signatureData.split(',')[1],
+            'base64'
+        );
+
+        const pngHeader = Buffer.from([
+            0x89, 0x50, 0x4E, 0x47,
+            0x0D, 0x0A, 0x1A, 0x0A
+        ]);
+
+        if (
+            imageBuffer.length === 0 ||
+            imageBuffer.length > 65000 ||
+            !imageBuffer.subarray(0, 8).equals(pngHeader)
+        ) {
+            return res.status(400).json({
+                message: 'Invalid or oversized signature image.'
+            });
+        }
+
+        db.prepare(`
+            INSERT INTO user_signatures
+                (user_id, signature_data, updated_at)
+            VALUES (?, ?, CURRENT_TIMESTAMP)
+            ON CONFLICT(user_id)
+            DO UPDATE SET
+                signature_data = excluded.signature_data,
+                updated_at = CURRENT_TIMESTAMP
+        `).run(req.session.user.id, signatureData);
+
+        res.json({
+            message: 'Your signature has been saved successfully.'
+        });
+    } catch (error) {
+        console.error(error);
+
+        res.status(500).json({
+            message: 'Failed to save signature.'
+        });
+    }
+});
+
+// Clear the logged-in employee's saved signature.
+router.delete('/signature', (req, res) => {
+    if (!req.session?.user) {
+        return res.status(401).json({
+            message: 'Please log in first.'
+        });
+    }
+
+    if (req.session.user.role !== 'employee') {
+        return res.status(403).json({
+            message: 'Only employees can clear a signature.'
+        });
+    }
+
+    try {
+        db.prepare(`
+            DELETE FROM user_signatures
+            WHERE user_id = ?
+        `).run(req.session.user.id);
+
+        res.json({
+            message: 'Your saved signature has been cleared.'
+        });
+    } catch (error) {
+        console.error(error);
+
+        res.status(500).json({
+            message: 'Failed to clear signature.'
         });
     }
 });
@@ -1259,18 +1397,14 @@ router.put('/leave-credit-settings', (req, res) => {
     }
 });
 
-// Company leave reports: HR/System Admin see all; Department Head is server-scoped.
+// Company leave reports: HR can see all departments; Department Heads are scoped to their own department.
 router.get('/company-report', (req, res) => {
     try {
-        const isAdmin = Boolean(req.session?.admin);
         const user = req.session?.user;
 
-        if (
-            !isAdmin &&
-            (!user || !['hr', 'department_head'].includes(user.role))
-        ) {
+        if (!user || !['hr', 'department_head'].includes(user.role)) {
             return res.status(403).json({
-                message: 'Access denied. HR, Department Head, or System Admin only.'
+                message: 'Access denied. HR Staff or Department Head only.'
             });
         }
 
@@ -1311,7 +1445,7 @@ router.get('/company-report', (req, res) => {
             params.push(end_date);
         }
 
-        if (department && (isAdmin || user?.role === 'hr')) {
+        if (department && user?.role === 'hr') {
             where.push('u.department = ? COLLATE NOCASE');
             params.push(department);
         }
@@ -1416,16 +1550,10 @@ router.get('/company-report', (req, res) => {
 
 router.get('/company-report.xlsx', (req, res) => {
     try {
-        const isAdmin = Boolean(req.session?.admin);
         const user = req.session?.user;
 
-        if (
-            !isAdmin &&
-            (!user || !['hr', 'department_head'].includes(user.role))
-        ) {
-            return res.status(403).json({
-                message: 'Access denied.'
-            });
+        if (!user || !['hr', 'department_head'].includes(user.role)) {
+            return res.status(403).json({ message: 'Access denied. HR Staff or Department Head only.' });
         }
 
         const {
@@ -1465,7 +1593,7 @@ router.get('/company-report.xlsx', (req, res) => {
             params.push(end_date);
         }
 
-        if (department && (isAdmin || user?.role === 'hr')) {
+        if (department && user?.role === 'hr') {
             where.push('u.department = ? COLLATE NOCASE');
             params.push(department);
         }
@@ -1617,7 +1745,7 @@ router.get('/company-report.xlsx', (req, res) => {
 
 // Read one leave request with role-aware visibility.
 router.get('/:id', (req, res) => {
-    if (!req.session?.user && !req.session?.admin) {
+    if (!req.session?.user) {
         return res.status(401).json({
             message: 'Please log in first.'
         });
@@ -1653,7 +1781,6 @@ router.get('/:id', (req, res) => {
     const actor = req.session.user;
 
     if (
-        !req.session.admin &&
         actor.role === 'employee' &&
         request.user_id !== actor.id
     ) {
@@ -1663,7 +1790,6 @@ router.get('/:id', (req, res) => {
     }
 
     if (
-        !req.session.admin &&
         actor.role === 'department_head' &&
         request.department.toLowerCase() !== actor.department.toLowerCase()
     ) {

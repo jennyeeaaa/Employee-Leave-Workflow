@@ -6,28 +6,6 @@ export async function seedDemoData() {
     const password = process.env.SEED_DEMO_PASSWORD || 'DemoPass123!';
     const passwordHash = await bcrypt.hash(password, 10);
 
-    const adminFields = [
-        process.env.SEED_ADMIN_NAME,
-        process.env.SEED_ADMIN_EMAIL,
-        process.env.SEED_ADMIN_PASSWORD
-    ];
-
-    const hasAnyAdminField = adminFields.some(Boolean);
-
-    if (
-        hasAnyAdminField &&
-        (!adminFields.every(Boolean) ||
-            process.env.SEED_ADMIN_PASSWORD.length < 12)
-    ) {
-        throw new Error(
-            'To seed a System Admin, set SEED_ADMIN_NAME, SEED_ADMIN_EMAIL and a SEED_ADMIN_PASSWORD of at least 12 characters.'
-        );
-    }
-
-    const adminHash = process.env.SEED_ADMIN_PASSWORD
-        ? await bcrypt.hash(process.env.SEED_ADMIN_PASSWORD, 12)
-        : null;
-
     return db.transaction(() => {
         db.exec(`
             CREATE TABLE IF NOT EXISTS seed_runs (
@@ -54,14 +32,41 @@ export async function seedDemoData() {
             `).run();
         };
 
+        // Ensure Human Resources always has its own Department Head, even when
+        // the main demo seed was already completed on an earlier deployment.
+        db.prepare("INSERT OR IGNORE INTO departments (name) VALUES ('Human Resources')").run();
+        db.prepare(`
+            INSERT OR IGNORE INTO users
+                (full_name, email, password, role, department, status)
+            VALUES (?, ?, ?, 'department_head', 'Human Resources', 'Active')
+        `).run('Demo HR Department Head', 'hrhead@example.test', passwordHash);
+
+        const hrHead = db.prepare(`
+            SELECT id, role, department
+            FROM users
+            WHERE email = 'hrhead@example.test' COLLATE NOCASE
+        `).get();
+        if (!hrHead || hrHead.role !== 'department_head' || hrHead.department.toLowerCase() !== 'human resources') {
+            throw new Error('The hrhead@example.test account exists but is not configured as the Human Resources Department Head.');
+        }
+
+        const hrDepartment = db.prepare("SELECT id, head_user_id FROM departments WHERE name = 'Human Resources' COLLATE NOCASE").get();
+        if (hrDepartment.head_user_id === null) {
+            db.prepare('UPDATE departments SET head_user_id = ? WHERE id = ? AND head_user_id IS NULL').run(hrHead.id, hrDepartment.id);
+        } else if (hrDepartment.head_user_id !== hrHead.id) {
+            throw new Error('Human Resources already has a different Department Head assigned. Review the department assignment before seeding.');
+        }
+
         // Also fix existing demo data without creating duplicate records.
-        if (
-            db.prepare(
-                "SELECT name FROM seed_runs WHERE name = 'cs24-demo-v1'"
-            ).get()
-        ) {
+        if (db.prepare("SELECT name FROM seed_runs WHERE name = 'cs24-demo-v1'").get()) {
+            const leaveTypes = db.prepare('SELECT id FROM leave_types').all();
+            const addBalance = db.prepare(`
+                INSERT OR IGNORE INTO leave_balances (user_id, leave_type_id, total_days, used_days)
+                VALUES (?, ?, 15, 0)
+            `);
+            leaveTypes.forEach(type => addBalance.run(hrHead.id, type.id));
             syncDemoBalances();
-            return { skipped: true, balancesUpdated: true };
+            return { skipped: true, balancesUpdated: true, hrDepartmentHeadEnsured: true };
         }
 
         const departmentNames = Array.from(
@@ -109,23 +114,6 @@ export async function seedDemoData() {
                 passwordHash,
                 'hr',
                 'Human Resources'
-            );
-        }
-
-        // Create System Admin only with explicitly supplied credentials.
-        if (
-            process.env.SEED_ADMIN_NAME &&
-            process.env.SEED_ADMIN_EMAIL &&
-            adminHash
-        ) {
-            db.prepare(`
-                INSERT OR IGNORE INTO system_admins
-                    (full_name, email, password)
-                VALUES (?, ?, ?)
-            `).run(
-                process.env.SEED_ADMIN_NAME.trim(),
-                process.env.SEED_ADMIN_EMAIL.trim().toLowerCase(),
-                adminHash
             );
         }
 

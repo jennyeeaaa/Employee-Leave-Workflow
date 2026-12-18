@@ -1,4 +1,4 @@
-import test, { beforeEach, afterEach, mock } from 'node:test';
+﻿import test, { beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import bcrypt from 'bcryptjs';
@@ -9,17 +9,22 @@ const { default: db } = await import('../src/db/db.js');
 const nativeFetch = globalThis.fetch;
 const PASSWORD = 'testpassword123';
 let employeeId;
+let hrId;
+let hrReviewerId;
 
 beforeEach(async () => {
   mock.restoreAll();
   mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify([]), { status: 200 }));
   db.exec(`DELETE FROM notifications; DELETE FROM approvals; DELETE FROM leave_requests; DELETE FROM leave_balances; DELETE FROM departments; DELETE FROM users;`);
   const hash = await bcrypt.hash(PASSWORD, 4);
-  db.prepare("INSERT INTO departments (name) VALUES ('IT')").run();
+  db.prepare("INSERT INTO departments (name) VALUES ('IT'), ('Human Resources')").run();
   employeeId = Number(db.prepare("INSERT INTO users (full_name,email,password,role,department) VALUES ('Test Employee','employee@test.com',?,'employee','IT')").run(hash).lastInsertRowid);
   const headId = Number(db.prepare("INSERT INTO users (full_name,email,password,role,department) VALUES ('Test Head','head@test.com',?,'department_head','IT')").run(hash).lastInsertRowid);
   db.prepare("UPDATE departments SET head_user_id=? WHERE name='IT'").run(headId);
-  db.prepare("INSERT INTO users (full_name,email,password,role,department) VALUES ('Test HR','hr@test.com',?,'hr','Human Resources')").run(hash);
+  const hrHeadId = Number(db.prepare("INSERT INTO users (full_name,email,password,role,department) VALUES ('Test HR Head','hrhead@test.com',?,'department_head','Human Resources')").run(hash).lastInsertRowid);
+  db.prepare("UPDATE departments SET head_user_id=? WHERE name='Human Resources'").run(hrHeadId);
+  hrId = Number(db.prepare("INSERT INTO users (full_name,email,password,role,department) VALUES ('Test HR','hr@test.com',?,'hr','Human Resources')").run(hash).lastInsertRowid);
+  hrReviewerId = Number(db.prepare("INSERT INTO users (full_name,email,password,role,department) VALUES ('Second HR','hr2@test.com',?,'hr','Human Resources')").run(hash).lastInsertRowid);
   const leaveTypeId = db.prepare("SELECT id FROM leave_types WHERE type_name='Vacation Leave'").get().id;
   db.prepare('INSERT INTO leave_balances (user_id,leave_type_id,total_days,used_days) VALUES (?,?,5,0)').run(employeeId, leaveTypeId);
 });
@@ -67,6 +72,85 @@ test('employee submits a leave request and it waits for Department Head', async 
     assert.equal(body.status, 'Pending Department Head');
     assert.equal(body.totalDays, 2);
     assert.ok(body.requestId);
+  });
+});
+
+
+test('HR Staff leave request is finally approved by the HR Department Head', async () => {
+  await withServer(async (base) => {
+    const leaveTypeId = db.prepare(
+      "SELECT id FROM leave_types WHERE type_name='Vacation Leave'"
+    ).get().id;
+
+    db.prepare(`
+      INSERT INTO leave_balances
+        (user_id, leave_type_id, total_days, used_days)
+      VALUES (?, ?, 5, 0)
+    `).run(hrId, leaveTypeId);
+
+    const hrCookie = await login(base, 'hr@test.com');
+    const submission = await submitLeave(base, hrCookie);
+    const body = await submission.json();
+
+    assert.equal(submission.status, 201);
+    assert.equal(body.status, 'Pending Department Head');
+
+    const hrHeadCookie = await login(base, 'hrhead@test.com');
+
+    const pending = await nativeFetch(
+      `${base}/api/leaves/pending-department`,
+      { headers: { cookie: hrHeadCookie } }
+    );
+
+    const pendingBody = await pending.json();
+
+    assert.equal(pending.status, 200);
+    assert.ok(
+      pendingBody.requests.some(request => request.employee === 'Test HR')
+    );
+
+    const headReview = await send(
+      base,
+      hrHeadCookie,
+      `/api/leaves/${body.requestId}/department-review`,
+      {
+        decision: 'Approved',
+        remarks: 'HR department head approved.'
+      }
+    );
+
+    assert.equal(headReview.status, 200);
+
+    const reviewBody = await headReview.json();
+
+    assert.equal(reviewBody.status, 'Approved');
+    assert.equal(
+      reviewBody.message.includes('Leave balance updated'),
+      true
+    );
+
+    const balance = db.prepare(`
+      SELECT used_days
+      FROM leave_balances
+      WHERE user_id = ?
+    `).get(hrId);
+
+    assert.equal(balance.used_days, 2);
+
+    const secondHrCookie = await login(base, 'hr2@test.com');
+
+    const hrQueue = await nativeFetch(
+      `${base}/api/leaves/pending-hr`,
+      { headers: { cookie: secondHrCookie } }
+    );
+
+    const hrQueueBody = await hrQueue.json();
+
+    assert.equal(hrQueue.status, 200);
+    assert.equal(
+      hrQueueBody.requests.some(request => request.id === body.requestId),
+      false
+    );
   });
 });
 
@@ -158,3 +242,5 @@ test('leave request creation rejects invalid fields with HTTP 400', async () => 
     assert.equal(typeof body.error, 'string');
   });
 });
+
+

@@ -2,12 +2,12 @@
 
 A CS-24 web application built with Node.js and Express for online leave filing, Philippine working-day computation, Department Head review, HR final approval, and leave reporting.
 
-**Live URL:** Pending Render deployment.
+**Live URL:** https://employee-leave-workflow.onrender.com
 **Local URL:** http://localhost:3000
 
 ## 1. Project title, description and status
 
-This system replaces paper-based leave forms with a role-based web workflow. Employees file requests and view balances; Department Heads review requests from their own departments; HR performs final approval and manages leave credits; System Admin manages departments, employee records and accounts.
+This system replaces paper-based leave forms with a role-based web workflow. Employees file requests and view balances; Department Heads review requests from their own departments; HR Staff performs final approval and manages leave credits. The system has three roles only: Employee, Department Head, and HR Staff.
 
 ## 2. Problem statement, objectives and intended users
 
@@ -19,7 +19,7 @@ Objectives:
 - Route requests through Department Head review followed by HR final approval.
 - Maintain leave balances, approval history, notifications, calendars and reports.
 
-Intended users: Employee, Department Head, HR Staff and System Administrator.
+Intended users: Employee, Department Head, and HR Staff.
 
 ## 3. Features
 
@@ -28,9 +28,9 @@ Intended users: Employee, Department Head, HR Staff and System Administrator.
 - Philippine holiday lookup using Nager.Date; weekends and PH public holidays are excluded from leave-day computation.
 - Department Head approval/rejection followed by HR final approval/rejection.
 - Leave balance deduction after final HR approval.
-- Leave calendar, personal and company reports, XLSX export and print view.
+- Leave calendar, personal and company reports, XLSX export, and printable personal leave history with a system-generated e-signature block.
 - In-app notifications and email notification integration.
-- Employee directory, department management, account activation/deactivation and admin account tools.
+- Personal leave-history export through the browser print dialog (Save as PDF), including a system-generated e-signature block with the account name, email, and generation timestamp. This is an electronic identification record, not a cryptographic or legally verified digital signature.
 - Responsive HTML/CSS/JavaScript frontend.
 
 Screenshots to capture after running the app are listed in `docs/screenshots/README.md`. The `public/compare.html` page contains the AI-slop vs engineered comparison preview; replace the preview with real same-size desktop and phone screenshots before presentation.
@@ -46,11 +46,11 @@ Screenshots to capture after running the app are listed in `docs/screenshots/REA
 | Authentication | express-session, bcryptjs |
 | External services | Nager.Date API, Resend Email API |
 | Testing | Node.js built-in `node:test` and `node:assert` |
-| Hosting target | Render free Web Service (deployment pending) |
+| Hosting | Render Web Service (deployed) |
 
 ## 5. System architecture
 
-See [`docs/architecture.html`](docs/architecture.html) or open `/architecture.html` in the running system. It describes users, hosting, frontend, backend, data, external APIs, deployment pipeline and the leave-submission and approval runtime flows.
+See [`docs/architecture.html`](docs/architecture.html) or open `/architecture.html`. It describes the three user roles, hosting, frontend, backend, SQLite data, external APIs, deployment pipeline, HR leave routing, two-level approval, and leave-history export.
 
 ## 6. Course topics map
 
@@ -65,7 +65,7 @@ See [`docs/architecture.html`](docs/architecture.html) or open `/architecture.ht
 | Promises `.then()`, `.catch()`, `.finally()` and async/await | `src/services/email.js` is called with a Promise chain in `src/routes/leaves.js`; holiday and route operations use async/await |
 | Error handling: throw, try/catch/finally and async errors | `src/services/holidays.js`, route handlers, `src/middleware/error-handler.js` |
 | ES Modules and CommonJS awareness | All application modules use `import`/`export`; dependencies are imported as ES module packages in `src/` |
-| npm and package.json | `package.json` defines `prestart`, `start`, `dev`, `test`, `seed`, `create-admin`, and Tailwind scripts |
+| npm and package.json | `package.json` defines `prestart`, `start`, `dev`, `test`, `seed`, and Tailwind scripts |
 | Built-in modules: fs, path, events, zlib, url | `src/middleware/request-logger.js`; `src/app.js`; XLSX helpers in route modules; `fileURLToPath` in `src/app.js` and `src/db/db.js` |
 | Web server, HTTP methods, REST and JSON | `src/app.js` and `src/routes/*.js`; `/api` endpoints listed below |
 | Middleware and request-response cycle | `src/app.js` â€” JSON/urlencoded parsers, session, request logger, account status check, not-found and error middleware |
@@ -82,19 +82,11 @@ All API responses use JSON. Error responses expose a consistent `error` property
 | POST | `/api/auth/logout` | End current session | `â€”` | `{message:"Success."}` | Signed-in user |
 | GET | `/api/auth/me` | Current signed-in user | `â€”` | `{resource data; list endpoints return an array/object}` | Signed-in user |
 | GET | `/api/auth/current-user` | Current user details | `â€”` | `{resource data; list endpoints return an array/object}` | Signed-in user |
-| POST | `/api/auth/admin-login` | Admin login: `{email,password}` | `â€”` | `{message:"Success."}` | Public |
-| GET | `/api/auth/admin-me` | Current admin | `â€”` | `{resource data; list endpoints return an array/object}` | System Admin |
-| POST | `/api/auth/admin-logout` | End admin session | `â€”` | `{message:"Success."}` | System Admin |
-| POST | `/api/auth/admin-create-user` | Create HR/Department Head account | `{full_name,email,password,role,department}` | `{message:"Success."}` | System Admin |
-| GET | `/api/auth/admin-users` | List managed accounts | `â€”` | `{resource data; list endpoints return an array/object}` | System Admin |
-| PATCH | `/api/auth/admin-users/:id` | Update account details | `{validated fields for this resource}` | `{message:"Updated successfully."}` | System Admin |
-| PATCH | `/api/auth/admin-users/:id/status` | Activate/deactivate account | `{validated fields for this resource}` | `{message:"Updated successfully."}` | System Admin |
-| POST | `/api/auth/admin-users/:id/reset-password` | Reset a user's password | `{new_password}` | `{message:"Success."}` | System Admin |
 | POST | `/api/auth/change-password` | Change own password | `{current_password,new_password}` | `{message:"Success."}` | Signed-in user |
-| GET | `/api/leaves/history` | Current user's leave history | `â€”` | `{resource data; list endpoints return an array/object}` | Signed-in user |
+| GET | `/api/leaves/history` | Current user's own leave history | `â€”` | `{resource data; list endpoints return an array/object}` | Signed-in user |
 | GET | `/api/leaves/balance` | Current user's leave balances | `â€”` | `{resource data; list endpoints return an array/object}` | Signed-in user |
 | POST | `/api/leaves` | Create: `{leave_type,start_date,end_date,reason}` | `{leave_type,start_date,end_date,reason}` | `{requestId:12,totalDays:2,status:"Pending Department Head"}` | Signed-in user |
-| GET | `/api/leaves/:id` | Read one request (role/ownership scoped) | `â€”` | `{resource data; list endpoints return an array/object}` | Owner, Department Head, HR, Admin |
+| GET | `/api/leaves/:id` | Read one request (role/ownership scoped) | `â€”` | `{resource data; list endpoints return an array/object}` | Owner, Department Head, HR Staff |
 | PUT | `/api/leaves/:id` | Edit a request awaiting Department Head review | `{validated fields for this resource}` | `{message:"Updated successfully."}` | Request owner |
 | DELETE | `/api/leaves/:id` | Cancel a request awaiting Department Head review | `â€”` | `204 No Content` | Request owner |
 | GET | `/api/leaves/pending-department` | Department Head queue | `â€”` | `{resource data; list endpoints return an array/object}` | Department Head |
@@ -103,24 +95,13 @@ All API responses use JSON. Error responses expose a consistent `error` property
 | POST | `/api/leaves/:id/hr-review` | `{decision,remarks}` | `{decision,remarks}` | `{message:"Success."}` | HR Staff |
 | GET | `/api/leaves/calendar` | Approved leave calendar | `â€”` | `{resource data; list endpoints return an array/object}` | Signed-in user |
 | GET | `/api/leaves/report` | Personal leave usage report | `â€”` | `{resource data; list endpoints return an array/object}` | Signed-in user |
-| GET | `/api/leaves/company-report` | Company report with filters | `â€”` | `{resource data; list endpoints return an array/object}` | HR/Admin; Department Head scoped |
-| GET | `/api/leaves/company-report.xlsx` | Download XLSX report | `â€”` | `{resource data; list endpoints return an array/object}` | HR/Admin; Department Head scoped |
+| GET | `/api/leaves/company-report` | Company report with filters | `â€”` | `{resource data; list endpoints return an array/object}` | HR Staff; Department Head scoped |
+| GET | `/api/leaves/company-report.xlsx` | Download XLSX report | `â€”` | `{resource data; list endpoints return an array/object}` | HR Staff; Department Head scoped |
 | GET | `/api/leaves/notifications` | Notification list | `â€”` | `{resource data; list endpoints return an array/object}` | Signed-in user |
 | POST | `/api/leaves/notifications/:id/read` | Mark one notification read | `â€”` | `{message:"Success."}` | Signed-in user |
 | POST | `/api/leaves/notifications/read-all` | Mark all notifications read | `â€”` | `{message:"Success."}` | Signed-in user |
 | GET | `/api/leaves/leave-credit-settings` | Read annual credits | `â€”` | `{resource data; list endpoints return an array/object}` | HR Staff |
 | PUT | `/api/leaves/leave-credit-settings` | Update annual credits | `{validated fields for this resource}` | `{message:"Updated successfully."}` | HR Staff |
-| GET | `/api/employees` | List employee directory | `â€”` | `{resource data; list endpoints return an array/object}` | System Admin |
-| GET | `/api/employees/:id` | Read one employee | `â€”` | `{resource data; list endpoints return an array/object}` | System Admin |
-| POST | `/api/employees` | Add employee directory record | `{employee_number,full_name,email,department,status}` | `{message:"Success."}` | System Admin |
-| PUT | `/api/employees/:id` | Update employee directory record | `{validated fields for this resource}` | `{message:"Updated successfully."}` | System Admin |
-| DELETE | `/api/employees/:id` | Deactivate employee record/account | `â€”` | `204 No Content` | System Admin |
-| POST | `/api/employees/import-xlsx` | Import employee spreadsheet | `â€”` | `{message:"Success."}` | System Admin |
-| GET | `/api/departments` | List departments | `â€”` | `{resource data; list endpoints return an array/object}` | System Admin |
-| POST | `/api/departments` | Create department: `{name}` | `{name}` | `{message:"Success."}` | System Admin |
-| PUT | `/api/departments/:id` | Update department | `{validated fields for this resource}` | `{message:"Updated successfully."}` | System Admin |
-| PUT | `/api/departments/:id/head` | Assign Department Head | `{validated fields for this resource}` | `{message:"Updated successfully."}` | System Admin |
-| DELETE | `/api/departments/:id` | Deactivate department | `â€”` | `204 No Content` | System Admin |
 | GET | `/api/holidays?year=2026` | Philippine public holidays | `â€”` | `{resource data; list endpoints return an array/object}` | Public API proxy |
 
 Example success response for a leave request: `{ "message": "Leave request submitted successfully!", "requestId": 12, "totalDays": 2, "status": "Pending Department Head" }`.
@@ -168,36 +149,33 @@ Open http://localhost:3000. `npm start` runs `prestart` automatically, which ins
 | `EMAIL_FROM` | Optional | Verified sender address for Resend |
 | `APP_BASE_URL` | Optional | Public URL used in deployment documentation |
 | `SEED_DEMO_PASSWORD` | Optional | Password for fictional sample accounts; change before public demo |
-| `SEED_ADMIN_NAME`, `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` | Optional, all three together | Create a System Admin during first seed; no default admin password is shipped |
-| `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Optional | Create an admin using `npm run create-admin`; password must be at least 12 characters |
 | `AUTO_SEED` | Optional | Set to `false` to disable first-boot sample seeding |
 
 Copy `.env.example` to `.env`. Never commit `.env`, API keys, passwords or database files.
 
 ## 11. Database setup and sample data
 
-SQLite schema is initialized by `src/db/db.js`. Main tables: `users`, `system_admins`, `employee_directory`, `departments`, `leave_types`, `leave_balances`, `leave_requests`, `approvals`, `notifications`, and `leave_credit_settings`.
+SQLite schema is initialized by `src/db/db.js`. Main tables: `users`, `employee_directory`, `departments`, `leave_types`, `leave_balances`, `leave_requests`, `approvals`, `notifications`, and `leave_credit_settings`. The application supports only Employee, Department Head, and HR Staff roles.
 
-Run `npm run seed` to add fictional demo data. The seed is repeatable and uses a marker to avoid duplicate demo inserts. On a fresh database, the application also seeds automatically on first boot unless `AUTO_SEED=false`, which helps restore demo data on hosts with ephemeral storage.
+Run `npm run seed` to add fictional demo data. The seed is repeatable and uses a marker to avoid duplicate demo inserts. The application runs the idempotent seed on startup unless `AUTO_SEED=false`. It creates demo data on an empty database and also ensures the Human Resources Department Head is assigned in an existing seeded database.
 
 Expected initial seed counts:
 
 | Table / role | Seed count |
 |---|---:|
 | Employee accounts | 20 |
-| Department Head accounts | 20 |
+| Department Head accounts | 21 (includes Human Resources) |
 | HR Staff accounts | 20 |
-| Total regular users | 60 |
+| Total regular users | 61 |
 | Employee directory | 20 |
 | Departments | 21 (20 demo departments + Human Resources) |
 | Leave requests | 20 |
 | Approval records | 25 |
 | Notifications | 20 |
-| Leave balances | 180 (60 users Ã— 3 leave types) |
+| Leave balances | 183 (61 users Ã— 3 leave types) |
 | Lookup leave types / credit settings | 3 each |
-| System Admin accounts | 0 by default; 1 if optional admin seed variables are configured |
 
-Demo accounts (fictional): `employee01@example.test`, `head01@example.test`, and `hr01@example.test`. Default demo password: `DemoPass123!` (or the value of `SEED_DEMO_PASSWORD`). Change it before sharing a public demo. All passwords are stored as bcrypt hashes. No predictable System Admin account is created by default. To create one safely, set `SEED_ADMIN_NAME`, `SEED_ADMIN_EMAIL`, and `SEED_ADMIN_PASSWORD` before the first seed, or use `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` with `npm run create-admin`.
+Demo accounts (fictional): `employee01@example.test`, `head01@example.test`, `hr01@example.test`, and the Human Resources Department Head `hrhead@example.test`. The default demo password is `DemoPass123!` unless `SEED_DEMO_PASSWORD` is configured. All passwords are stored as bcrypt hashes. The application has no System Admin role or login.
 
 ## 12. Testing
 
@@ -207,7 +185,7 @@ Run:
 npm test
 ```
 
-The Node.js built-in test runner covers ISO date validation, working-day calculation, weekend/holiday exclusion, invalid date ranges, mocked Nager.Date success and failure, mocked Resend success/failure, API success/validation/not-found/authentication responses, and AI-slop vs engineered validation behavior.
+The Node.js built-in test runner covers ISO date validation, working-day calculation, weekend/holiday exclusion, invalid date ranges, mocked Nager.Date success and failure, mocked Resend success/failure, API success/validation/not-found/authentication responses, HR-to-Department-Head routing, two-level approvals, and AI-slop vs engineered validation behavior.
 
 Save live output for the documentation:
 
@@ -219,15 +197,15 @@ Capture a terminal screenshot after the tests pass and save it as `docs/screensh
 
 ## 13. Deployment
 
-Target platform: Render Free Web Service. Deployment is pending until the group creates the service and verifies the live URL.
+Platform: Render Web Service. The existing live website is https://employee-leave-workflow.onrender.com. The source changes in this ZIP are not live until they are committed, pushed, and deployed.
 
 - Build command: `npm install && npm run build:css`
 - Start command: `npm start`
 - Set `SESSION_SECRET`, `RESEND_API_KEY` (if real email is required), `EMAIL_FROM`, `APP_BASE_URL`, and any `DB_PATH` in the host's environment settings.
 - Test registration, login, leave submission, Department Head review, HR final approval, holiday calculation, reports and email behavior on the live URL.
-- Put the final live URL in this README, GitHub repository About box and group sign-up sheet.
+- The live website can be opened at the URL above.
 
-Render free web services do not provide a permanent local disk. The app automatically seeds fictional sample data if the SQLite database is empty, but changes may be lost after restart/redeploy. For durable real records, configure a persistent disk or migrate to a hosted database before production use. Do not use real personal data in the demo.
+Render free web services do not provide a permanent local disk. The app automatically seeds fictional sample data if the SQLite database is empty and verifies the HR Department Head assignment at startup. User-submitted changes may still be lost after restart/redeploy. For durable real records, configure a persistent disk or migrate to a hosted database before production use. Do not use real personal data in the demo.
 
 ## 14. AI Slop vs. engineered comparison
 

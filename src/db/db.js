@@ -48,6 +48,19 @@ if (!hasStatusColumn) {
 }
 
 // ==========================================
+// EMPLOYEE-DRAWN E-SIGNATURES
+// ==========================================
+
+db.exec(`
+CREATE TABLE IF NOT EXISTS user_signatures (
+    user_id INTEGER PRIMARY KEY,
+    signature_data TEXT NOT NULL,
+    updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+`);
+
+// ==========================================
 // EMPLOYEE MASTER LIST
 // ==========================================
 
@@ -123,19 +136,13 @@ FROM users
 WHERE role = 'employee';
 `);
 
-// ==========================================
-// SYSTEM ADMINISTRATORS
-// ==========================================
-
-db.exec(`
-CREATE TABLE IF NOT EXISTS system_admins (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    full_name TEXT NOT NULL,
-    email TEXT UNIQUE NOT NULL,
-    password TEXT NOT NULL,
-    created_at TEXT DEFAULT CURRENT_TIMESTAMP
-);
-`);
+// Legacy System Admin table is no longer used. Remove it only when empty so
+// an old database with records is not silently destroyed during migration.
+const adminTable = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='system_admins'").get();
+if (adminTable) {
+    const adminCount = db.prepare('SELECT COUNT(*) AS count FROM system_admins').get().count;
+    if (adminCount === 0) db.exec('DROP TABLE system_admins');
+}
 
 // ==========================================
 // LEAVE TYPES
